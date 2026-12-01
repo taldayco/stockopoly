@@ -9,7 +9,7 @@ struct VectorPropertyData {//May add to data as needed
 	int spotID=0; //See README for spotID notes
 	int type=0; //0 for go, 1 for taxes, 2 for chance, 3 for community chest, and 4 for jail. 5 for regular properties,
 	//6 for utilities, and 7 for railroads. Free parking and just visiting have no
-	//associated int, as they do nothing. Drawn cards will probably have to be handled individually.... :(
+	//associated int, as they do nothing. 8 will be go to jail space. Drawn cards will probably have to be handled individually.... :(
 
 	int cost=0; //If type is 0, add this number to their money. If type is 1, subtract this number from player's money.
 	//Also, if type is 5-7, this is purchase cost. Mortgaging is half the property cost. Must pay mortgage plus 10% to unmortgage
