@@ -7,6 +7,21 @@ Section 1: Game Rules.
 - Debt: a player who can't pay sells shares or houses until covered, or goes bankrupt. We can say "liquidated" in our version to go along with the stock theme.
 - Game end: This is up for discussion but there doesn't have to be a definite game end to start with. We can decide if its the first to 100k or last player standing type situation.
 
+------------
+Aaron Notes:
+2:00om 11/30/26
+I will most likely assume each space on the board has it's own "location," or ID. For example, GO! will be assigned 0,
+the space after will be 1, after that will be 2, etc. This will make it very easy to have every space represented on a BST 
+for lookup. For example, if I landed on, say, space 5, the program would search for 5, lookup the space on the BST, and find that
+it's a property costing $200. It would then prompt if I want to buy it, and if not, it would be put up for auction.
+
+As for stuff like landing on the community chest, we can make a static vector later and it could be just accessed
+randomly for the deck shuffling, or something, we'll see when I get to it.
+
+8:00pm 11/30/26
+I realized I don't need a BST, since I'll be tracking the spaces and have all their data represented that way, so I can just have
+a const vector or something, which makes it really easy.
+------------------
 Section 1 will need to communicate with section 2 for randomness, money, the market's status, portfolios, decks, etc.
 
 
