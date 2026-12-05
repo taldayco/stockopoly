@@ -5,7 +5,7 @@
 //however i implement it later. (The data will be copied to the player's inventory)
 
 //Data for buildable properties
-struct VectorPropertyData {//May add to data as needed
+struct propertyData {//May add to data as needed
 	int spotID=0; //See README for spotID notes
 	int type=0; //0 for go, 1 for taxes, 2 for chance, 3 for community chest, and 4 for jail. 5 for regular properties,
 	//6 for utilities, and 7 for railroads. Free parking and just visiting have no
@@ -26,13 +26,19 @@ struct VectorPropertyData {//May add to data as needed
 	int rentWHotel=0; //hotel cost
 	int timesBuilt = 0; //Tracks how many improvements-0 is base, 1-4 is num houses, 5 is hotel.
 	string color=""; //Tracks color of property. Lowercase. Ex: green
+
+	int owner = -1; //If -1, is unowned. Otherwise, 0, 1, 2, etc. indicates the player who owns it.
 };
 
 //class for the data of the spots on the board.
 class Spaces {
 public:
 	Spaces();
+
+	propertyData& getPropertyData(int spotID) {
+		return propertiesInOrder[spotID];
+	}
 private:
-	vector<VectorPropertyData> propertiesInOrder;
+	vector<propertyData> propertiesInOrder;
 };
 

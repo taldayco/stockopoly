@@ -30,3 +30,7 @@
 .vs/stockopoly/v18/DocumentLayout.backup.json
 .vs/stockopoly/v18/DocumentLayout.json
 .vs/VSWorkspaceState.json
+*.json
+*.sqlite
+*.vsidx
+*.ipch
