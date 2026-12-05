@@ -2,6 +2,9 @@
 
 Section 1: Game Rules.
 
+Hello from Thomas
+Hello from Aaron
+Hello from Aldousari !
 - Reference a standard monopoly boards for the board.
 - Turns: roll two dice, move, collect 200$ when passing GO, etc. Look at the monopoly rulebook for how turns work if unsure.
 - Debt: a player who can't pay sells shares or houses until covered, or goes bankrupt. We can say "liquidated" in our version to go along with the stock theme.
