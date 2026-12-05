@@ -21,6 +21,11 @@ randomly for the deck shuffling, or something, we'll see when I get to it.
 8:00pm 11/30/26
 I realized I don't need a BST, since I'll be tracking the spaces and have all their data represented that way, so I can just have
 a const vector or something, which makes it really easy.
+
+I used the following references:
+Chance/Community Chest-https://www.monopolyland.com/list-monopoly-chance-community-chest-cards/
+Board image-https://www.worldofmonopoly.com/northamerica/usa/gamehistory/images/board-2024.jpg
+Property card images-https://www.teacherspayteachers.com/Product/Monopoly-Property-Cards-Fully-Editable-10171084
 ------------------
 Section 1 will need to communicate with section 2 for randomness, money, the market's status, portfolios, decks, etc.
 

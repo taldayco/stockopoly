@@ -2,7 +2,7 @@
 
 Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this to be read in from a file,
 	//I figured I might as well just input it manually.
-	VectorPropertyData temp;
+	propertyData temp;
 
 	//GO!
 	temp.type = 0;
