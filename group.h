@@ -7,7 +7,7 @@ public:
 		this->spaces = spacePtr;
 		this->gameDeck = deckPtr;
 		for (int i = 0; i < numPlayers; i++) {
-			players.push_back(Player());
+			players.push_back(Player(i));
 		}
 		this->currentPlayer = 0;
 		this->extraTurns = 0;
@@ -18,9 +18,9 @@ public:
 
 	int isGameOver(); //Returns -1 if there is no winner, otherwise returns the index of the winning player.
 
-	bool buyProperty(const propertyData& property); //Checks if current player can buy property. If they can, asks for confirmation.
+	bool buyProperty(propertyData& property); //Checks if current player can buy property. If they can, asks for confirmation.
 	//Returns false if they don't buy it or can't afford, and returns true if bought. NOT FINISHED!!!!!!
-	void auctionProperty(const propertyData& property); //Auction property for all players. NOT FINISHED!!!!!! NEED USER INTERACTION
+	void auctionProperty(propertyData& property); //Auction property for all players. NOT FINISHED!!!!!! NEED USER INTERACTION
 	//BUYPROPERTY & AUCTION NOT FINISHED-NEED USER INTERACTION
 
 	void payRent(const propertyData& landedOn);//Pays rent to owner of property automatically.

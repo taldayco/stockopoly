@@ -141,8 +141,8 @@ int Group::isGameOver() {
 	return -1; // No winner yet
 }
 
-void Group::auctionProperty(const propertyData& property) { //Not finished
-
+void Group::auctionProperty(propertyData& property) { //Not finished
+	
 }
 
 void Group::payRent(const propertyData& landedOn) {
@@ -195,12 +195,12 @@ void Group::utilityRent(const propertyData& landedOn, int rollOne, int rollTwo) 
 	this->players.at(landedOn.owner).money += rentOwed;
 }
 
-bool Group::buyProperty(const propertyData &property) {
+bool Group::buyProperty(propertyData &property) {
 	if (this->players.at(this->currentPlayer).money >= property.cost) {
 		bool buyProperty = true; //CONFIRMATION FUNCTION GOES HERE REMEMBER THIS NOTE!!!!!
 		if (buyProperty == true) {
 			this->players.at(this->currentPlayer).money -= property.cost;
-			const propertyData& garp = property;
+			propertyData& garp = property;
 			this->players.at(this->currentPlayer).addProperty(garp);
 			return true;
 		}
