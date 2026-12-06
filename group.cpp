@@ -5,12 +5,29 @@ void Group::takeTurn(int rollOne, int rollTwo) {
 		cout << "Error: Invalid dice input. Please fix this" << endl;
 		return;
 	}
+	if (this->players.at(this->currentPlayer).inJail == -1) {
+		this->normalTurn(rollOne, rollTwo);
+		return;
+	}
+	else {
+		this->jailTurn(rollOne, rollTwo);
+		return;
+	}
+}
+
+void Group::normalTurn(int rollOne, int rollTwo) {
+	int prevSpace = this->players.at(this->currentPlayer).space;
 	this->players.at(this->currentPlayer).space += rollOne + rollTwo;
 	propertyData landedOn = this->spaces->getPropertyData((this->players.at(this->currentPlayer).space) % 40);
-	if (landedOn.type == 0) { //GO
-		this->players.at(this->currentPlayer).money += landedOn.cost;
-	}//Potential places for string return-could have an "event" that signals what happened, for GUI stuff
-	else if (landedOn.type == 1) { //Tax
+	
+	int n1 = prevSpace / 40; //Int division of prev-check if player passed GO
+	int n2 = (this->players.at(this->currentPlayer).space) / 40; //Int division of after
+	//If n2 > n1, the player passed a multiple of 40, meaning they passed GO!
+	if (n2 > n1) { //True if player passed GO or landed on it.
+		this->players.at(this->currentPlayer).money += 200;
+	}
+	//Potential places for string return-could have an "event" that signals what happened, for GUI stuff
+	if (landedOn.type == 1) { //Tax
 		this->players.at(this->currentPlayer).money -= landedOn.cost;
 	}
 	else if (landedOn.type == 2) { //Chance
@@ -18,7 +35,7 @@ void Group::takeTurn(int rollOne, int rollTwo) {
 		chanceCard->applyEffect(this->players.at(this->currentPlayer).money, this->players.at(this->currentPlayer).playerPortfolio);
 	}
 	else if (landedOn.type == 3) { //Community Chest
-		Card* communityChestCard = this->gameDeck->drawCommunityChest();
+		Card* communityChestCard = this->gameDeck->drawCommunity();
 		communityChestCard->applyEffect(this->players.at(this->currentPlayer).money, this->players.at(this->currentPlayer).playerPortfolio);
 	}
 	else if (landedOn.type == 4 || landedOn.type == -1) {
@@ -43,8 +60,85 @@ void Group::takeTurn(int rollOne, int rollTwo) {
 			//Pay rent
 			payRent(landedOn);
 		}
-		
+
 	}
+	else if (landedOn.type == 8) {
+		//Go to jail space
+		this->players.at(this->currentPlayer).getsExtraTurn = false;
+		this->players.at(this->currentPlayer).space = 10; //Sprite movement logic could go here-or could just track before location and after and move sprite then
+		this->players.at(this->currentPlayer).inJail = 3;
+	}
+
+	if (this->players.at(this->currentPlayer).money < 0) {
+		//Bankruptcy
+		//Button to declare bankruptcy or try to get out via trading/selling homes/mortgaging
+	}
+	if ((rollOne == rollTwo) && this->players.at(this->currentPlayer).getsExtraTurn == true) { //Added check for jail status to prevent moving after being sent to jail
+		//Extra turn
+		int die1 = Money::getRandom(1, 6);
+		int die2 = Money::getRandom(1, 6);
+		extraTurns++;
+		takeTurn(die1, die2);
+		return;
+	}
+	else {
+		this->players.at(this->currentPlayer).getsExtraTurn = true; //Reset if their turn proceeded normally
+		this->currentPlayer++;
+		if (this->currentPlayer >= this->players.size()) {
+			this->currentPlayer = 0;
+		}
+		extraTurns = 0;
+		return;
+	}
+}
+
+void Group::jailTurn(int rollOne, int rollTwo) {
+	bool payToGetOut = false; //CONFIRMATION FUNCTION FROM USER GOES HERE REMEMBER THIS NOTE!!!!!
+	if (rollOne == rollTwo) {
+		this->players.at(this->currentPlayer).inJail = -1;
+		this->normalTurn(rollOne, rollTwo);
+		return;
+	}
+	else if (payToGetOut) {
+		this->players.at(this->currentPlayer).money -= 50;
+		this->players.at(this->currentPlayer).inJail = -1;
+		this->normalTurn(rollOne, rollTwo);
+		return;
+	}
+	else {
+		this->players.at(this->currentPlayer).inJail--;
+		if (this->players.at(this->currentPlayer).inJail == 0) {
+			this->players.at(this->currentPlayer).money -= 50;
+			this->players.at(this->currentPlayer).inJail = -1;
+			this->normalTurn(rollOne, rollTwo);
+			return;
+		}
+		else {
+			this->currentPlayer++;
+			if (this->currentPlayer >= this->players.size()) {
+				this->currentPlayer = 0;
+			}
+			return;
+		}
+	}
+}
+
+int Group::isGameOver() {
+	int losers = 0; //Tracks num of bankrupt losers
+	for (int i = 0; i < this->players.size(); i++) {
+		if (this->players.at(i).money < 0) {
+			losers++; //Find losers
+		}
+	}
+	if (losers == this->players.size() - 1) {
+		// One player remains
+		for (int i = 0; i < this->players.size(); i++) {
+			if (this->players.at(i).money >= 0) {
+				return i; //Give winner
+			}
+		}
+	}
+	return -1; // No winner yet
 }
 
 void Group::auctionProperty(const propertyData& property) { //Not finished
@@ -106,7 +200,8 @@ bool Group::buyProperty(const propertyData &property) {
 		bool buyProperty = true; //CONFIRMATION FUNCTION GOES HERE REMEMBER THIS NOTE!!!!!
 		if (buyProperty == true) {
 			this->players.at(this->currentPlayer).money -= property.cost;
-			this->players.at(this->currentPlayer).playerInventory.push_back(property.spotID);
+			const propertyData& garp = property;
+			this->players.at(this->currentPlayer).addProperty(garp);
 			return true;
 		}
 	}
