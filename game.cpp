@@ -1,21 +1,29 @@
 #include "game.h"
+#include <iostream>
+#include <vector>
 #include <SFML/Graphics.hpp>
 #include "Button.h"
 
-void Game::playGame() {
-    sf::RenderWindow window(sf::VideoMode({ 800, 600 }), "Stockopoly");
+int main(int argc, char** argv)
+{
+    sf::RenderWindow window(sf::VideoMode({ 1200, 900 }), "Stockopoly");
 
     std::vector<Button*> buttonVec;
-    bool inGame = false;   // placeholder: Play switches to this
+    bool inGame = false;   // false = menu screen, true = game screen
 
-    /*  sf::Texture texture;
-      if (!texture.loadFromFile("logo.png"))
-      {
-          return 42;
-      }
+    // Game background
+    sf::Texture bgTexture;
+    if (!bgTexture.loadFromFile("StockopolyBG.png"))
+    {
+        std::cout << "Could not load StockopolyBG.png\n";
+        return 42;
+    }
 
-      sf::Sprite title(texture);
-      title.setPosition({ 1,1 });*/
+    sf::Sprite background(bgTexture);
+
+    // Stretch the image to fill the whole window
+    background.setScale({ window.getSize().x / static_cast<float>(bgTexture.getSize().x),
+                          window.getSize().y / static_cast<float>(bgTexture.getSize().y) });
 
 
     sf::RectangleShape rectangle(sf::Vector2f(120, 50));
@@ -24,9 +32,9 @@ void Game::playGame() {
 
     rectangle.setFillColor(sf::Color(153, 51, 0));
 
-    rectangle.setScale({ 9.f, 3.f });
-    rectangle.scale({ 0.7f, 0.7f });
-    rectangle.setPosition({ 80.f, 95.f });
+    rectangle.setScale({ 9.f, 7.f });
+    rectangle.scale({ 0.9f, 0.325f });
+    rectangle.setPosition({ 190.f, 180.f });
 
     rectangle.setOutlineThickness(4.f);
     rectangle.setOutlineColor(sf::Color(0, 0, 0));
@@ -37,10 +45,10 @@ void Game::playGame() {
     if (!font.openFromFile("IMPACT.TTF"))
     {
         std::cout << "Could not load IMPACT.TTF\n";
-        return;
+        return 42;
     }
 
-    sf::Text text(font, "Stockopoly", 105);
+    sf::Text text(font, "Stockopoly", 125);
 
     text.setFillColor(sf::Color::White);
 
@@ -52,16 +60,14 @@ void Game::playGame() {
     text.setPosition({ window.getSize().x / 2.f, window.getSize().y / 3.f });
 
 
-    // Play and Quit are now buttons (index 0 = Play, index 1 = Quit)
-    buttonVec.push_back(new Button(font, "Play", 65,
+    // Play and Quit are buttons (index 0 = Play, index 1 = Quit)
+    buttonVec.push_back(new Button(font, "Play", 85,
         { window.getSize().x / 2.f, window.getSize().y / 1.50f }));
-    buttonVec.push_back(new Button(font, "Quit", 55,
+    buttonVec.push_back(new Button(font, "Quit", 75,
         { window.getSize().x / 2.f, window.getSize().y / 1.20f }));
 
-
-    sf::Text gametext(font, "Game here", 36);
-    gametext.setFillColor(sf::Color::Black);
-    gametext.setPosition({ 40.f, 40.f });
+    // Game screen button: takes you back to the menu
+    Button menuButton(font, "Menu", 40, { 600.f, 30.f });
 
 
     while (window.isOpen())
@@ -71,6 +77,7 @@ void Game::playGame() {
             if (event->is<sf::Event::Closed>())
                 window.close();
 
+            // Esc also goes back to the menu
             if (const auto* key = event->getIf<sf::Event::KeyPressed>())
             {
                 if (key->code == sf::Keyboard::Key::Escape)
@@ -94,6 +101,15 @@ void Game::playGame() {
                 window.close();
             }
         }
+        else
+        {
+            menuButton.update(window);
+
+            if (menuButton.ispressed())         // Menu
+            {
+                inGame = false;
+            }
+        }
 
         window.clear(sf::Color(204, 255, 204));
 
@@ -109,10 +125,11 @@ void Game::playGame() {
         }
         else
         {
-            window.draw(gametext);
+            window.draw(background);    // drawn first, so it sits behind everything
+            menuButton.render(window);  // drawn on top of the background
+            // The game board will be drawn here later
         }
 
-        //window.draw(title);
         window.display();
     }
 
