@@ -18,8 +18,15 @@ public:
 
 	void playGame(); //Main game loop. Calls group.takeTurn() and checks for winner. Ends when a winner is found.
 
+	int gameLoop(); //Continuously calls takeTurn() and checks for winner. Ends when one is found, and returns index
+
+	void takeTurn(); //Calls group::takeTurn()
+	int getWinner(); //Calls group::isGameOver() and returns the winner's index, or -1 if no winner yet.
+
+	
 private:
 	Spaces* spaces;
 	Deck* deck;
 	Group* group;
+
 };

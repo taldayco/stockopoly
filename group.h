@@ -14,7 +14,9 @@ public:
 	}
 	void takeTurn(int rollOne, int rollTwo); //Automatically takes turn for current player, and moves to next. Dice input required
 	void normalTurn(int rollOne, int rollTwo); //Turn logic for a normal turn. Reduces spaghetti in the takeTurn logic. Called by takeTurn
+	
 	void jailTurn(int rollOne, int rollTwo); //Turn logic for a player in jail. Reduces spaghetti in the takeTurn logic. Called by takeTurn
+	//NEEDS USER INTERACTION
 
 	int isGameOver(); //Returns -1 if there is no winner, otherwise returns the index of the winning player.
 

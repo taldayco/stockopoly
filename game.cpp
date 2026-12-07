@@ -121,3 +121,30 @@ void Game::playGame() {
         delete buttonVec[i];
     }
 }
+
+int Game::gameLoop() {
+    while (this->getWinner() == -1) {
+        //Pre-turn state saving:
+		int preMoney = this->group->players.at(this->group->currentPlayer).money;
+		int preSpace = this->group->players.at(this->group->currentPlayer).space;
+		int preJail = this->group->players.at(this->group->currentPlayer).inJail;
+        this->takeTurn();
+        //Post-turn state saving:
+        int postMoney = this->group->players.at(this->group->currentPlayer).money;
+        int postSpace = this->group->players.at(this->group->currentPlayer).space;
+        int postJail = this->group->players.at(this->group->currentPlayer).inJail;
+        //This is where menus and sprite updating would go
+
+    }
+    return this->getWinner();
+}
+
+void Game::takeTurn() {
+	int r1 = Money::getRandom(1, 6);
+	int r2 = Money::getRandom(1, 6);
+	this->group->takeTurn(r1, r2);
+}
+
+int Game::getWinner() {
+	return this->group->isGameOver();
+}
