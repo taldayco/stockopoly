@@ -6,7 +6,8 @@
 class StubRng : public Rng {
 public:
   explicit StubRng(unsigned newSeed);
-  unsigned next() override;
+  int below(int n) override;
+  unsigned next();
 
 private:
   unsigned state; // the generator is just a number

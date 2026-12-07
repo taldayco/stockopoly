@@ -12,6 +12,7 @@ compile_commands.json
 CMakeUserPresets.json
 
 .vs/
+*.vcxproj.user
 *.vsidx
 *.db
 *.vsidx

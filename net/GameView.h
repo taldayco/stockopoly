@@ -1,0 +1,76 @@
+#pragma once
+#include <string>
+#include <utility>
+#include <vector>
+
+struct HoldingView {
+  std::string symbol;
+  int shares = 0;
+  int costBasis = 0;
+};
+
+struct PlayerView {
+  int seat = 0;
+  std::string name;
+  int colorIndex = 0;
+  int cash = 0;
+  int position = 0;
+  bool inJail = false;
+  int jailTurns = 0;
+  int jailCards = 0;
+  bool bankrupt = false;
+  bool isBot = false;
+  int netWorth = 0;
+  std::vector<HoldingView> holdings;
+};
+
+struct SquareView {
+  int ownerSeat = -1;
+  int houses = 0;
+  bool mortgaged = false;
+};
+
+struct StockView {
+  std::string symbol;
+  int price = 0;
+  int lastPercent = 0;
+  std::vector<int> history;
+};
+
+struct PendingView {
+  std::string kind = "None";
+  int seat = -1;
+  int spaceIndex = -1;
+  std::string cardText;
+  int amount = 0;
+  int creditorSeat = -1;
+  int ticksRemaining = 0;
+};
+
+struct GameView {
+  std::string phase;
+  int round = 0;
+  int currentSeat = 0;
+  unsigned seed = 0;
+  int roundLimit = 0;
+  int d1 = 0;
+  int d2 = 0;
+  PendingView pending;
+  std::vector<PlayerView> players;
+  std::vector<SquareView> squares;
+  std::vector<StockView> stocks;
+};
+
+struct GameEvent {
+  std::string type;
+  int seat = -1;
+  int otherSeat = -1;
+  int from = -1;
+  int to = -1;
+  int d1 = 0;
+  int d2 = 0;
+  int amount = 0;
+  std::string text;
+  bool flag = false;
+  std::vector<std::pair<std::string, int>> changes;
+};
