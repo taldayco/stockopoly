@@ -5,8 +5,21 @@
 #include "GUI.h"
 
 GUI::GUI(Game& game, sf::RenderWindow& window, const sf::Font& font, Button& menuButton)
+	: game(game),
+	window(window),
+	font(font),
+	menubutton(menuButton),
+	rollbutton(font, "Roll", 32, { 300.f, 700.f }),
+	buildbutton(font, "Build", 32, { 400.f, 700.f }),
+	endbutton(font, "End Turn", 32, { 500.f, 700.f }),
+	jailbutton(font, "Pay Jail", 32, { 600.f, 500.f }),
+	nextbutton(font, "Next", 32, { 700.f, 700.f }),
+	buystockbutton(font, "Buy Stock", 28, { 800.f, 700.f }),
+	sellstockbutton(font, "Sell Stock", 28, { 950.f, 700.f }),
+	bidbutton(font, "Bid", 32, { 700.f, 600.f }),
+	pulloutbutton(font, "Pull Out", 32, { 800.f, 600.f })
 {
-	srand(time(0));
+	std::srand(static_cast<unsigned int>(std::time(nullptr)));
 	locations();
 }
 
@@ -140,7 +153,7 @@ void GUI::house() //sprites
 
 void GUI::diceroll() //rolls number then makes dice appear
 {
-	if (!pressed(rollButton))
+	if (!pressedbutton(rollbutton))
 	{
 		return;
 	}
@@ -158,8 +171,8 @@ void GUI::diceroll() //rolls number then makes dice appear
 void GUI::buy() //buy house function
 {
 	//popup option in turn
-	if (!pressed(buildbutton))
-	{
+	if (!pressedbutton(buildbutton))
+	{	
 		return;
 	}
 
@@ -172,7 +185,7 @@ void GUI::buy() //buy house function
 	//if chosen then money is reduced
 	if (property.type == 5 && houses[spot] < 5 && game.group->players.at(player).money >= property.buildCost)
 	{
-		game.group->players.at(player).money -= prop.buildCost;
+		game.group->players.at(player).money -= property.buildCost;
 
 		//house sprite placed on board png
 		houses[spot]++;
@@ -205,7 +218,7 @@ void GUI::jail()
 void GUI::pause() //pause button on top of screen
 {
 	//text at top middle that takes you back to original window to play or quit
-	if (pressed(menubutton))
+	if (pressedbutton(menubutton))
 	{
 		gotomenu = true;
 	}
@@ -233,15 +246,15 @@ void GUI::stockmenu() //for stocks: menus for 4 tickers and how much they'd want
 	window.draw(stockText);
 
 
-	if (pressed(nextbutton))
+	if (pressedbutton(nextbutton))
 	{
-		stockIndex = (stockIndex + 1) % 4;
+		stockindex = (stockindex + 1) % 4;
 	}
-	if (pressed(buystockbutton))
+	if (pressedbutton(buystockbutton))
 	{
 		p.playerPortfolio.buyShares(ticker, 1, p.money);
 	}
-	if (pressed(sellstockbutton))
+	if (pressedbutton(sellstockbutton))
 	{
 		p.playerPortfolio.sellShares(ticker, 1, p.money);
 	}

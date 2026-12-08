@@ -63,5 +63,6 @@ private:
 	int dice2 = 0;
 	bool rolled = false;
 	bool gotomenu = false;
+	bool bidding = false;      //if in auction mode
 	int stockindex = 0;     //which of the 4 tickers is shown
 };

@@ -6,6 +6,7 @@ class GUI;
 class Group { //Manages the players
 
 friend class GUI;
+friend class Game;
 
 public:
 	Group(Spaces* spacePtr, Deck* deckPtr, int numPlayers = 2) {
