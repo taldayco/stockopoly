@@ -1,7 +1,12 @@
 #pragma once
 #include "player.h"
 
+class GUI;
+
 class Group { //Manages the players
+
+friend class GUI;
+
 public:
 	Group(Spaces* spacePtr, Deck* deckPtr, int numPlayers = 2) {
 		this->spaces = spacePtr;
@@ -14,7 +19,7 @@ public:
 	}
 	void takeTurn(int rollOne, int rollTwo); //Automatically takes turn for current player, and moves to next. Dice input required
 	void normalTurn(int rollOne, int rollTwo); //Turn logic for a normal turn. Reduces spaghetti in the takeTurn logic. Called by takeTurn
-	
+
 	void jailTurn(int rollOne, int rollTwo); //Turn logic for a player in jail. Reduces spaghetti in the takeTurn logic. Called by takeTurn
 	//NEEDS USER INTERACTION
 
@@ -28,6 +33,7 @@ public:
 	void payRent(const propertyData& landedOn);//Pays rent to owner of property automatically.
 	void railRent(const propertyData& landedOn); //Pays rent to owner of railroad automatically.
 	void utilityRent(const propertyData& landedOn, int rollOne, int rollTwo); //Pays rent to owner of utility automatically. Rent is based on dice roll and number of utilities owned.
+
 private:
 	vector<Player> players; //Vector of players in game
 	int currentPlayer; //Index of the current player in the vector

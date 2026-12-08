@@ -1,8 +1,13 @@
+//Priscilla Gomez & Aaron
+
+//used this as reference https://www.youtube.com/watch?v=uGh6LR2VtLc
+
 #include "game.h"
 #include <iostream>
 #include <vector>
 #include <SFML/Graphics.hpp>
 #include "Button.h"
+#include "GUI.h"
 
 int main(int argc, char** argv)
 {
@@ -69,6 +74,9 @@ int main(int argc, char** argv)
     // Game screen button: takes you back to the menu
     Button menuButton(font, "Menu", 40, { 600.f, 30.f });
 
+    Game game;
+    GUI gui(game, window, font, menuButton);
+
 
     while (window.isOpen())
     {
@@ -126,8 +134,8 @@ int main(int argc, char** argv)
         else
         {
             window.draw(background);    // drawn first, so it sits behind everything
-            menuButton.render(window);  // drawn on top of the background
-            // The game board will be drawn here later
+            menuButton.render(window);  // drawn on top of the backgroun
+            inGame = gui.turn();
         }
 
         window.display();
@@ -139,12 +147,13 @@ int main(int argc, char** argv)
     }
 }
 
-int Game::gameLoop() {
+int Game::gameLoop()
+{
     while (this->getWinner() == -1) {
         //Pre-turn state saving:
-		int preMoney = this->group->players.at(this->group->currentPlayer).money;
-		int preSpace = this->group->players.at(this->group->currentPlayer).space;
-		int preJail = this->group->players.at(this->group->currentPlayer).inJail;
+        int preMoney = this->group->players.at(this->group->currentPlayer).money;
+        int preSpace = this->group->players.at(this->group->currentPlayer).space;
+        int preJail = this->group->players.at(this->group->currentPlayer).inJail;
         this->takeTurn();
         //Post-turn state saving:
         int postMoney = this->group->players.at(this->group->currentPlayer).money;
@@ -153,15 +162,16 @@ int Game::gameLoop() {
         //This is where menus and sprite updating would go
 
     }
+
     return this->getWinner();
 }
 
 void Game::takeTurn() {
-	int r1 = Money::getRandom(1, 6);
-	int r2 = Money::getRandom(1, 6);
-	this->group->takeTurn(r1, r2);
+    int r1 = Money::getRandom(1, 6);
+    int r2 = Money::getRandom(1, 6);
+    this->group->takeTurn(r1, r2);
 }
 
 int Game::getWinner() {
-	return this->group->isGameOver();
+    return this->group->isGameOver();
 }

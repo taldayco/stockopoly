@@ -4,6 +4,9 @@
 #include "Button.h"
 
 class Game {
+
+friend class GUI;
+
 public:
 	Game(int numPlayers = 2) {
 		this->spaces = new Spaces();
@@ -23,10 +26,9 @@ public:
 	void takeTurn(); //Calls group::takeTurn()
 	int getWinner(); //Calls group::isGameOver() and returns the winner's index, or -1 if no winner yet.
 
-	
+
 private:
 	Spaces* spaces;
 	Deck* deck;
 	Group* group;
-
 };

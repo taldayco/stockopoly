@@ -1,7 +1,10 @@
+//Priscilla Gomez
+
+//used this as reference https://www.youtube.com/watch?v=CaXJjoMwPxA&list=PL6xSOsbVA1ea7eMFwjkEKq_Ua9icq1EaT&index=4
+
 #include "Button.h"
 
-Button::Button(const sf::Font& font, const std::string& label,
-	unsigned int size, sf::Vector2f position)
+Button::Button(const sf::Font& font, const std::string& label, unsigned int size, sf::Vector2f position) 
 	: shape(font, label, size)
 {
 	this->coloridle = sf::Color(153, 51, 0);
