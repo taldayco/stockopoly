@@ -1,7 +1,6 @@
 //Priscilla Gomez
 
-
-//prompted ai to make button locations and locations function
+//prompted ai to debug code using error list and in developing framework for a button locations function
 
 #include "GUI.h"
 
