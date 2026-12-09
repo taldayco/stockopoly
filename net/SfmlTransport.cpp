@@ -1,5 +1,7 @@
 #include "SfmlTransport.h"
 
+#include <optional>
+
 static void sendBlocking(sf::TcpSocket &socket, const std::string &payload) {
   sf::Packet packet;
   packet << payload;

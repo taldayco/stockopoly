@@ -32,7 +32,7 @@ static Json joinMessage(const std::string &code, const std::string &name,
   return message;
 }
 
-struct TestClient {
+struct TestPeer {
   std::unique_ptr<Transport> pTransport;
   std::vector<Json> inbox;
   int disconnects = 0;
@@ -119,8 +119,8 @@ public:
     server.step(now);
   }
 
-  TestClient connect() {
-    TestClient client;
+  TestPeer connect() {
+    TestPeer client;
     client.pTransport = hub.connectClient();
     step();
     client.drain();
@@ -128,8 +128,8 @@ public:
     return client;
   }
 
-  TestClient greeted() {
-    TestClient client = connect();
+  TestPeer greeted() {
+    TestPeer client = connect();
     client.send(helloMessage(PROTOCOL_VERSION));
     step();
     client.drain();
@@ -137,8 +137,8 @@ public:
     return client;
   }
 
-  TestClient joined(const std::string &name, int colorIndex = 0) {
-    TestClient client = greeted();
+  TestPeer joined(const std::string &name, int colorIndex = 0) {
+    TestPeer client = greeted();
     client.send(joinMessage(code(), name, colorIndex));
     step();
     client.drain();
@@ -146,7 +146,7 @@ public:
     return client;
   }
 
-  void startGame(TestClient &host, const Json &extra = Json::object()) {
+  void startGame(TestPeer &host, const Json &extra = Json::object()) {
     Json message;
     message["type"] = MSG_START_GAME;
     message["seed"] = 7;
@@ -157,7 +157,7 @@ public:
     step();
   }
 
-  void act(TestClient &client, const std::string &name,
+  void act(TestPeer &client, const std::string &name,
            const Json &args = Json::object(), int seat = -1) {
     Json message;
     message["type"] = MSG_ACTION;
@@ -194,20 +194,20 @@ bool TestServer::runAllTests() {
 
 bool TestServer::testHelloAndVersion() {
   Harness h;
-  TestClient early = h.connect();
+  TestPeer early = h.connect();
   early.send(joinMessage(h.code(), "Early", 0));
   h.step();
   early.drain();
   bool passed = early.errorCode() == ERR_NEED_HELLO;
 
-  TestClient old = h.connect();
+  TestPeer old = h.connect();
   old.send(helloMessage(99));
   h.step();
   old.drain();
   passed =
       passed && old.errorCode() == ERR_VERSION_MISMATCH && old.disconnects == 1;
 
-  TestClient fresh = h.connect();
+  TestPeer fresh = h.connect();
   fresh.send(helloMessage(PROTOCOL_VERSION));
   h.step();
   fresh.drain();
@@ -226,7 +226,7 @@ bool TestServer::testHelloAndVersion() {
 
 bool TestServer::testJoinLobbyAndFullRoom() {
   Harness h;
-  TestClient a = h.greeted();
+  TestPeer a = h.greeted();
   a.send(joinMessage("ZZZZZ", "Lost", 0));
   h.step();
   a.drain();
@@ -241,7 +241,7 @@ bool TestServer::testJoinLobbyAndFullRoom() {
            getInt(lobby, "hostSeat") == 0 && lobby["players"].size() == 1 &&
            getString(lobby["players"][0], "name") == "Thomas";
 
-  TestClient b = h.greeted();
+  TestPeer b = h.greeted();
   a.clear();
   b.send(joinMessage(h.code(), "Aaron", 1));
   h.step();
@@ -250,9 +250,9 @@ bool TestServer::testJoinLobbyAndFullRoom() {
   passed = passed && b.seat == 1 && a.last(MSG_LOBBY)["players"].size() == 2 &&
            getInt(b.last(MSG_LOBBY)["players"][1], "colorIndex") == 1;
 
-  TestClient c = h.joined("C");
-  TestClient d = h.joined("D");
-  TestClient e = h.greeted();
+  TestPeer c = h.joined("C");
+  TestPeer d = h.joined("D");
+  TestPeer e = h.greeted();
   e.send(joinMessage(h.code(), "E", 0));
   h.step();
   e.drain();
@@ -263,12 +263,12 @@ bool TestServer::testJoinLobbyAndFullRoom() {
 
 bool TestServer::testStartBroadcastsState() {
   Harness h;
-  TestClient a = h.joined("A");
+  TestPeer a = h.joined("A");
   h.startGame(a);
   a.drain();
   bool passed = a.errorCode() == ERR_TOO_FEW_PLAYERS;
 
-  TestClient b = h.joined("B");
+  TestPeer b = h.joined("B");
   h.startGame(b);
   b.drain();
   passed = passed && b.errorCode() == ERR_NOT_HOST;
@@ -287,7 +287,7 @@ bool TestServer::testStartBroadcastsState() {
   a.clear();
   h.startGame(a);
   a.drain();
-  TestClient c = h.greeted();
+  TestPeer c = h.greeted();
   c.send(joinMessage(h.code(), "C", 0));
   h.step();
   c.drain();
@@ -298,12 +298,12 @@ bool TestServer::testStartBroadcastsState() {
 
 bool TestServer::testActionsBroadcastOrReject() {
   Harness h;
-  TestClient a = h.joined("A");
+  TestPeer a = h.joined("A");
   h.act(a, "rollDice");
   a.drain();
   bool passed = a.errorCode() == ERR_NOT_STARTED;
 
-  TestClient b = h.joined("B");
+  TestPeer b = h.joined("B");
   h.startGame(a);
   a.drain();
   b.drain();
@@ -334,8 +334,8 @@ bool TestServer::testActionsBroadcastOrReject() {
 
 bool TestServer::testMarketOpenBurstTicks() {
   Harness h;
-  TestClient a = h.joined("A");
-  TestClient b = h.joined("B");
+  TestPeer a = h.joined("A");
+  TestPeer b = h.joined("B");
   Json extra;
   extra["marketOpenTicks"] = 3;
   h.startGame(a, extra);
@@ -367,8 +367,8 @@ bool TestServer::testMarketOpenBurstTicks() {
 
 bool TestServer::testDisconnectRejoinAndHandoff() {
   Harness h;
-  TestClient a = h.joined("A");
-  TestClient b = h.joined("B", 1);
+  TestPeer a = h.joined("A");
+  TestPeer b = h.joined("B", 1);
   h.startGame(a);
   a.drain();
   b.drain();
@@ -380,7 +380,7 @@ bool TestServer::testDisconnectRejoinAndHandoff() {
   bool passed = a.countEvent("playerDisconnected") == 1 &&
                 !getBool(a.last(MSG_STATE)["seats"][1], "connected");
 
-  TestClient c = h.greeted();
+  TestPeer c = h.greeted();
   c.send(joinMessage(h.code(), "B", 1, "0000000000000000"));
   h.step();
   c.drain();
@@ -409,9 +409,9 @@ bool TestServer::testDisconnectRejoinAndHandoff() {
 
 bool TestServer::testLeaveReindexesBeforeStart() {
   Harness h;
-  TestClient a = h.joined("A");
-  TestClient b = h.joined("B");
-  TestClient c = h.joined("C");
+  TestPeer a = h.joined("A");
+  TestPeer b = h.joined("B");
+  TestPeer c = h.joined("C");
   Json leave;
   leave["type"] = MSG_LEAVE_ROOM;
   b.send(leave);
@@ -432,8 +432,8 @@ bool TestServer::testLeaveReindexesBeforeStart() {
 
 bool TestServer::testRoundLimitEndsGame() {
   Harness h;
-  TestClient a = h.joined("A");
-  TestClient b = h.joined("B");
+  TestPeer a = h.joined("A");
+  TestPeer b = h.joined("B");
   Json extra;
   extra["roundLimit"] = 1;
   h.startGame(a, extra);
@@ -452,7 +452,7 @@ bool TestServer::testRoundLimitEndsGame() {
 
 bool TestServer::testHotSeatAndBots() {
   Harness h;
-  TestClient a = h.joined("A");
+  TestPeer a = h.joined("A");
   Json extra;
   Json second;
   second["name"] = "P2";
