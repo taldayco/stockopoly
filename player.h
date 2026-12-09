@@ -1,5 +1,5 @@
 #pragma once
-#include "spaces.h"
+#include "Spaces.h"
 
 class Player {
 public:
