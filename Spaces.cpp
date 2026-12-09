@@ -11,6 +11,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Mediterranean avenue
+	temp.name = "Mediterranean Avenue";
 	temp.type = 5;
 	temp.cost = 60;
 	temp.baseRent = 2;
@@ -30,6 +31,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Baltic avenue
+	temp.name = "Baltic Avenue";
 	temp.type = 5;
 	temp.cost = 60;
 	temp.baseRent = 4;
@@ -50,6 +52,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Reading Railroad
+	temp.name = "Reading Railroad";
 	temp.type = 7;
 	temp.cost = 200;
 	temp.baseRent = 25;
@@ -58,6 +61,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Oriental Avenue
+	temp.name = "Oriental Avenue";
 	temp.type = 5;
 	temp.cost = 100;
 	temp.baseRent = 6;
@@ -77,6 +81,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Vermont Avenue
+	temp.name = "Vermont Avenue";
 	temp.type = 5;
 	temp.cost = 100;
 	temp.baseRent = 6;
@@ -91,6 +96,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Connecticut Avenue
+	temp.name = "Connecticut Avenue";
 	temp.type = 5;
 	temp.cost = 120;
 	temp.baseRent = 8;
@@ -110,6 +116,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//St. Charles Place
+	temp.name = "St. Charles Place";
 	temp.type = 5;
 	temp.cost = 140;
 	temp.baseRent = 10;
@@ -124,6 +131,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Electric Company
+	temp.name = "Electric Company";
 	temp.type = 6;
 	temp.cost = 150;
 	temp.spotID = 12;
@@ -131,6 +139,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//States Avenue
+	temp.name = "States Avenue";
 	temp.type = 5;
 	temp.cost = 140;
 	temp.baseRent = 10;
@@ -145,6 +154,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Virginia Avenue
+	temp.name = "Virginia Avenue";
 	temp.type = 5;
 	temp.cost = 160;
 	temp.baseRent = 12;
@@ -159,6 +169,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Pennsylvania Railroad
+	temp.name = "Pennsylvania Railroad";
 	temp.type = 7;
 	temp.cost = 200;
 	temp.baseRent = 25;
@@ -167,6 +178,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//St. James Place
+	temp.name = "St. James Place";
 	temp.type = 5;
 	temp.cost = 180;
 	temp.baseRent = 14;
@@ -186,6 +198,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Tennessee Avenue
+	temp.name = "Tennessee Avenue";
 	temp.type = 5;
 	temp.cost = 180;
 	temp.baseRent = 14;
@@ -200,6 +213,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//New York Avenue
+	temp.name = "New York Avenue";
 	temp.type = 5;
 	temp.cost = 200;
 	temp.baseRent = 16;
@@ -219,6 +233,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Kentucky Avenue
+	temp.name = "Kentucky Avenue";
 	temp.type = 5;
 	temp.cost = 220;
 	temp.baseRent = 18;
@@ -238,6 +253,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Indiana Avenue
+	temp.name = "Indiana Avenue";
 	temp.type = 5;
 	temp.cost = 220;
 	temp.baseRent = 18;
@@ -252,6 +268,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Illinois Avenue
+	temp.name = "Illinois Avenue";
 	temp.type = 5;
 	temp.cost = 240;
 	temp.baseRent = 20;
@@ -266,6 +283,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//B. & O. Railroad
+	temp.name = "B. & O. Railroad";
 	temp.type = 7;
 	temp.cost = 200;
 	temp.baseRent = 25;
@@ -274,6 +292,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Atlantic Avenue
+	temp.name = "Atlantic Avenue";
 	temp.type = 5;
 	temp.cost = 260;
 	temp.baseRent = 22;
@@ -288,6 +307,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Ventnor Avenue
+	temp.name = "Ventnor Avenue";
 	temp.type = 5;
 	temp.cost = 260;
 	temp.baseRent = 22;
@@ -306,6 +326,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	temp.cost = 150;
 	temp.spotID = 28;
 	temp.color = "utility";
+	temp.name = "Water Works";
 	propertiesInOrder.push_back(temp);
 
 	//Marvin Gardens
@@ -319,6 +340,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	temp.rentWHotel = 1200;
 	temp.buildCost = 150;
 	temp.color = "yellow";
+	temp.name = "Marvin Gardens";
 	temp.spotID = 29;
 	propertiesInOrder.push_back(temp);
 
@@ -338,10 +360,12 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	temp.rentWHotel = 1275;
 	temp.buildCost = 200;
 	temp.color = "green";
+	temp.name = "Pacific Avenue";
 	temp.spotID = 31;
 	propertiesInOrder.push_back(temp);
 
 	//North Carolina Avenue
+	temp.name = "North Carolina Avenue";
 	temp.type = 5;
 	temp.cost = 300;
 	temp.baseRent = 26;
@@ -361,6 +385,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Pennsylvania Avenue
+	temp.name = "Pennsylvania Avenue";
 	temp.type = 5;
 	temp.cost = 320;
 	temp.baseRent = 28;
@@ -375,6 +400,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Short Railroad
+	temp.name = "Short Railroad";
 	temp.type = 7;
 	temp.cost = 200;
 	temp.baseRent = 25;
@@ -388,6 +414,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Park place
+	temp.name = "Park Place";
 	temp.type = 5;
 	temp.cost = 350;
 	temp.baseRent = 35;
@@ -408,6 +435,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	propertiesInOrder.push_back(temp);
 
 	//Boardwalk
+	temp.name = "Boardwalk";
 	temp.type = 5; 
 	temp.cost = 400;
 	temp.baseRent = 50;

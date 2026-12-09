@@ -6,8 +6,8 @@ class Game;
 
 class Group { //Manages the players
 
-friend class GUI;
-friend class Game;
+	friend class GUI;
+	friend class Game;
 
 public:
 	Group(Spaces* spacePtr, Deck* deckPtr, int numPlayers = 2) {
@@ -30,6 +30,8 @@ public:
 	bool buyProperty(propertyData& property, bool confirmed); //Checks if current player can buy property. If they can, asks for confirmation.
 	//Returns false if they don't buy it or can't afford, and returns true if bought.
 	void auctionProperty(propertyData& property); //Starts an auction for all players. Bids come in through auctionBid and auctionPullOut
+
+	bool buildHouse(int spotID); //Builds a house on the property if possible. Returns true if successful
 
 	void payRent(const propertyData& landedOn);//Pays rent to owner of property automatically.
 	void railRent(const propertyData& landedOn); //Pays rent to owner of railroad automatically.
@@ -61,7 +63,6 @@ public:
 	propertyData pendingProperty;
 	bool purchasePending = false;
 	bool takeExtra = false;
-
 	bool auctionPending = false;
 	int auctionSpot = -1;
 	int auctionBidAmount = 0;
