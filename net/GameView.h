@@ -47,6 +47,8 @@ struct PendingView {
   int ticksRemaining = 0;
 };
 
+// plain data only so it can be turned into json and drawn by the client
+// without the client ever touching the rules
 struct GameView {
   std::string phase;
   int round = 0;

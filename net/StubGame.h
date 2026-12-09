@@ -2,6 +2,7 @@
 #include "Game.h"
 #include "StubRng.h"
 
+// fake rules with just enough behavior to drive the server in tests
 class StubGame : public Game {
 public:
   explicit StubGame(const GameConfig &newConfig);

@@ -29,6 +29,8 @@ struct ActionResult {
   std::string reason;
 };
 
+// everything the server needs from the rules. RulesGame wraps Aaron's Group
+// behind this and StubGame fakes it for tests
 class Game {
 public:
   virtual ~Game() = default;

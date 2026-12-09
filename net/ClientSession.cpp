@@ -62,6 +62,7 @@ void ClientSession::poll(std::vector<ClientEvent> &events) {
     ClientEvent event;
     if (netEvent.kind == NetEvent::CONNECTED) {
       connected = true;
+      // the server ignores everything until it gets a hello
       Json hello;
       hello["type"] = MSG_HELLO;
       hello["protocolVersion"] = PROTOCOL_VERSION;

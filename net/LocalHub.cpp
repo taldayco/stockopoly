@@ -38,6 +38,7 @@ public:
     pState->toClient[peer].push_back({NetEvent::CONNECTED, 0, ""});
   }
 
+  // dropping the transport counts as a disconnect so tests can fake a crash
   ~LocalClientTransport() override { disconnect(0); }
 
   void send(int, const std::string &payload) override {

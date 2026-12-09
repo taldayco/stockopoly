@@ -54,6 +54,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	temp.cost = 200;
 	temp.baseRent = 25;
 	temp.spotID = 5;
+	temp.color = "railroad";
 	propertiesInOrder.push_back(temp);
 
 	//Oriental Avenue
@@ -126,6 +127,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	temp.type = 6;
 	temp.cost = 150;
 	temp.spotID = 12;
+	temp.color = "utility";
 	propertiesInOrder.push_back(temp);
 
 	//States Avenue
@@ -161,6 +163,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	temp.cost = 200;
 	temp.baseRent = 25;
 	temp.spotID = 15;
+	temp.color = "railroad";
 	propertiesInOrder.push_back(temp);
 
 	//St. James Place
@@ -267,6 +270,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	temp.cost = 200;
 	temp.baseRent = 25;
 	temp.spotID = 25;
+	temp.color = "railroad";
 	propertiesInOrder.push_back(temp);
 
 	//Atlantic Avenue
@@ -301,6 +305,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	temp.type = 6;
 	temp.cost = 150;
 	temp.spotID = 28;
+	temp.color = "utility";
 	propertiesInOrder.push_back(temp);
 
 	//Marvin Gardens
@@ -374,6 +379,7 @@ Spaces::Spaces() { //Since I'd have to manually create a file if I wanted this t
 	temp.cost = 200;
 	temp.baseRent = 25;
 	temp.spotID = 35;
+	temp.color = "railroad";
 	propertiesInOrder.push_back(temp);
 
 	//Chance

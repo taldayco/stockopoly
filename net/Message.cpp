@@ -3,6 +3,7 @@
 #include "Protocol.h"
 
 std::optional<Json> parseMessage(const std::string &text) {
+  // false turns off exceptions so garbage from the network can never throw
   Json message = Json::parse(text, nullptr, false);
   if (message.is_discarded() || !message.is_object()) {
     return std::nullopt;

@@ -5,9 +5,9 @@
 #include <thread>
 
 #include "MoneyRng.h"
+#include "RulesGame.h"
 #include "Server.h"
 #include "SfmlTransport.h"
-#include "StubGame.h"
 
 const unsigned short DEFAULT_PORT = 7777;
 const int LOOP_SLEEP_MS = 15;
@@ -31,7 +31,7 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  Server server(std::move(pTransport), std::make_unique<StubGameFactory>(),
+  Server server(std::move(pTransport), std::make_unique<RulesGameFactory>(),
                 std::make_unique<MoneyRng>());
   std::cout << "Stockopoly server listening on port " << port << std::endl;
   std::cout << "Room code: " << server.getRoomCode() << std::endl;

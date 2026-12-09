@@ -1,5 +1,9 @@
 #pragma once
-#include <libraries.h>
+#include "libraries.h"
+
+#include "Money.hpp"
+#include "Portfolio.hpp"
+#include "Deck.hpp"
 
 //Things like timesBuilt aren't meant to be edited within the list, but within the player's Properties class or
 //however i implement it later. (The data will be copied to the player's inventory)

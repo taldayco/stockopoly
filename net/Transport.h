@@ -9,6 +9,8 @@ struct NetEvent {
   std::string payload;
 };
 
+// one base type so the server and client never know if they are talking over
+// a socket, an in process queue or a recording
 class Transport {
 public:
   virtual ~Transport() = default;

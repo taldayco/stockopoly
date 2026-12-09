@@ -8,6 +8,7 @@
 #include <memory>
 #include <string>
 
+// the same server running inside the client, for playing on one computer
 class OfflineHost {
 public:
   OfflineHost(std::unique_ptr<GameFactory> newFactory,

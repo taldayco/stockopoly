@@ -2,6 +2,8 @@
 
 #include <optional>
 
+// a non blocking send can stop halfway through a packet, so sends block for
+// the moment it takes and only receives stay non blocking
 static void sendBlocking(sf::TcpSocket &socket, const std::string &payload) {
   sf::Packet packet;
   packet << payload;

@@ -6,6 +6,8 @@
 Server::Server(std::unique_ptr<Transport> newTransport,
                std::unique_ptr<GameFactory> newFactory,
                std::unique_ptr<Rng> newRng)
+    // room is declared after the factory and rng because it keeps references
+    // to both
     : pTransport(std::move(newTransport)), pFactory(std::move(newFactory)),
       pRng(std::move(newRng)), room(makeRoomCode(*pRng), *pFactory, *pRng) {}
 
@@ -74,6 +76,7 @@ void Server::handleMessage(int peer, const Json &message, long long nowMs,
       out.push_back({peer, makeError(ERR_VERSION_MISMATCH,
                                      "update your client to version " +
                                          std::to_string(PROTOCOL_VERSION))});
+      // dropped after the flush so the error reaches them first
       dropAfterFlush.push_back(peer);
       return;
     }

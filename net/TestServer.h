@@ -13,4 +13,5 @@ public:
   bool testLeaveReindexesBeforeStart();
   bool testRoundLimitEndsGame();
   bool testHotSeatAndBots();
+  bool testRulesThroughServer();
 };

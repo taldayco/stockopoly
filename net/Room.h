@@ -25,6 +25,8 @@ struct Seat {
   long long disconnectedAtMs = 0;
 };
 
+// room functions fill a list of these instead of sending so the room never
+// needs the transport and tests can read what would have gone out
 struct Outgoing {
   int peer;
   Json message;

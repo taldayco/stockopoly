@@ -264,6 +264,7 @@ void Room::action(int peer, const Json &message, long long nowMs,
     sendTo(peer, rejected, out);
     return;
   }
+  // the first tick should come a full interval after the burst starts
   if (!wasPending && pGame->isBurstPending()) {
     lastBurstMs = nowMs;
   }
@@ -343,6 +344,8 @@ bool Room::pickHost(std::vector<Outgoing> &out) {
 }
 
 void Room::removeSeat(int index, std::vector<Outgoing> &out) {
+  // seat numbers have to match the game's player order, so everyone behind
+  // the removed seat moves up and is told their new number
   seats.erase(seats.begin() + index);
   for (int k = index; k < static_cast<int>(seats.size()); k++) {
     seats[k].index = k;
@@ -397,6 +400,7 @@ Json Room::stateMessage(const std::vector<GameEvent> &extraEvents) {
 }
 
 void Room::broadcast(const Json &message, std::vector<Outgoing> &out) const {
+  // in hot seat one peer owns several seats and should still get one copy
   std::set<int> sent;
   for (const Seat &seat : seats) {
     if (seat.left || !seat.connected || seat.peer < 0 ||

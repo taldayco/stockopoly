@@ -11,8 +11,20 @@ FetchContent_Declare(json
 FetchContent_MakeAvailable(json)
 
 add_library(net STATIC
+    Deck.hpp
+    Deck.cpp
+    group.h
+    group.cpp
+    libraries.h
+    libraries.hpp
     Money.hpp
     Money.cpp
+    player.h
+    player.cpp
+    Portfolio.hpp
+    Portfolio.cpp
+    Spaces.h
+    Spaces.cpp
     net/ClientSession.h
     net/ClientSession.cpp
     net/Game.h
@@ -33,6 +45,8 @@ add_library(net STATIC
     net/Room.cpp
     net/RoomCode.h
     net/RoomCode.cpp
+    net/RulesGame.h
+    net/RulesGame.cpp
     net/Server.h
     net/Server.cpp
     net/StubGame.h
@@ -46,8 +60,8 @@ add_library(net STATIC
 target_link_libraries(net PUBLIC nlohmann_json::nlohmann_json)
 
 if(STOCKOPOLY_WITH_SFML)
-    set(SFML_BUILD_WINDOW OFF)
-    set(SFML_BUILD_GRAPHICS OFF)
+    set(SFML_BUILD_WINDOW ON)
+    set(SFML_BUILD_GRAPHICS ON)
     set(SFML_BUILD_AUDIO OFF)
     set(SFML_BUILD_EXAMPLES OFF)
     set(BUILD_SHARED_LIBS OFF)
@@ -67,6 +81,22 @@ if(STOCKOPOLY_WITH_SFML)
         net/ServerMain.cpp
     )
     target_link_libraries(StockopolyServer PRIVATE net)
+
+    add_executable(StockopolyClient
+        client/ClientMain.cpp
+        client/GameScreen.h
+        client/GameScreen.cpp
+        client/MenuScreen.h
+        client/MenuScreen.cpp
+        gui/Button.h
+        gui/Button.cpp
+    )
+    target_link_libraries(StockopolyClient PRIVATE net SFML::Graphics)
+    add_custom_command(TARGET StockopolyClient POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_SOURCE_DIR}/gui/impact.ttf
+        $<TARGET_FILE_DIR:StockopolyClient>/impact.ttf
+    )
 endif()
 
 add_executable(NetTests

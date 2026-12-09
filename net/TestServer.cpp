@@ -6,6 +6,7 @@
 
 #include "LocalHub.h"
 #include "Protocol.h"
+#include "RulesGame.h"
 #include "Server.h"
 #include "StubGame.h"
 #include "StubRng.h"
@@ -105,10 +106,11 @@ struct TestPeer {
 
 class Harness {
 public:
-  Harness()
-      : pFactory(new StubGameFactory()),
+  explicit Harness(std::unique_ptr<GameFactory> newFactory = nullptr)
+      : pFactory(newFactory ? nullptr : new StubGameFactory()),
         server(hub.makeServerTransport(),
-               std::unique_ptr<GameFactory>(pFactory),
+               newFactory ? std::move(newFactory)
+                          : std::unique_ptr<GameFactory>(pFactory),
                std::make_unique<StubRng>(7)),
         now(1000000) {}
 
@@ -189,6 +191,7 @@ bool TestServer::runAllTests() {
   allPassed = testLeaveReindexesBeforeStart() && allPassed;
   allPassed = testRoundLimitEndsGame() && allPassed;
   allPassed = testHotSeatAndBots() && allPassed;
+  allPassed = testRulesThroughServer() && allPassed;
   return allPassed;
 }
 
@@ -478,4 +481,73 @@ bool TestServer::testHotSeatAndBots() {
   a.drain();
   passed = passed && getInt(a.last(MSG_STATE)["view"], "currentSeat") == 2;
   return report("testHotSeatAndBots", passed);
+}
+
+bool TestServer::testRulesThroughServer() {
+  Harness h(std::make_unique<RulesGameFactory>());
+  TestPeer a = h.joined("Thomas");
+  TestPeer b = h.joined("Aaron", 1);
+  h.startGame(a);
+  a.drain();
+  b.drain();
+  Json view = a.last(MSG_STATE)["view"];
+  bool passed = view["players"].size() == 2 && view["squares"].size() == 40 &&
+                view["stocks"].size() == 4 &&
+                getInt(view["players"][0], "cash") == 1500 &&
+                getInt(view, "currentSeat") == 0;
+
+  a.clear();
+  h.act(b, "rollDice");
+  b.drain();
+  passed = passed && b.rejectReason() == "NOT_YOUR_TURN";
+
+  for (int turnRolls = 0; turnRolls < 4; turnRolls++) {
+    h.act(a, "rollDice");
+    a.drain();
+    view = a.last(MSG_STATE)["view"];
+    passed = passed && a.countEvent("rolled") == turnRolls + 1;
+    if (getString(view["pending"], "kind") == "BuyDecision") {
+      int spot = getInt(view["pending"], "spaceIndex");
+      int cashBefore = getInt(view["players"][0], "cash");
+      h.act(a, "buyProperty");
+      a.drain();
+      view = a.last(MSG_STATE)["view"];
+      passed = passed && getInt(view["squares"][spot], "ownerSeat") == 0 &&
+               getInt(view["players"][0], "cash") < cashBefore;
+    }
+    bool doubles = getInt(view, "d1") == getInt(view, "d2");
+    bool inJail = getBool(view["players"][0], "inJail");
+    if (!doubles || inJail) {
+      break;
+    }
+  }
+  h.act(a, "endTurn");
+  a.drain();
+  b.drain();
+  view = b.last(MSG_STATE)["view"];
+  passed = passed && getInt(view, "currentSeat") == 1 &&
+           b.countEvent("turnStart") >= 1;
+
+  int price = 0;
+  for (const Json &stock : view["stocks"]) {
+    if (getString(stock, "symbol") == "TECH") {
+      price = getInt(stock, "price");
+    }
+  }
+  Json args;
+  args["symbol"] = "TECH";
+  args["quantity"] = 2;
+  b.clear();
+  h.act(b, "buyStock", args);
+  b.drain();
+  view = b.last(MSG_STATE)["view"];
+  passed = passed && price > 0 && b.countEvent("stockTrade") == 1 &&
+           getInt(view["players"][1], "cash") == 1500 - 2 * price &&
+           view["players"][1]["holdings"].size() == 1 &&
+           getInt(view["players"][1]["holdings"][0], "shares") == 2;
+
+  h.act(a, "rollDice");
+  a.drain();
+  passed = passed && a.rejectReason() == "NOT_YOUR_TURN";
+  return report("testRulesThroughServer", passed);
 }
