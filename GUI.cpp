@@ -3,6 +3,7 @@
 //prompted ai to debug code using error list and in developing framework for a button locations function
 
 #include "GUI.h"
+#include "game.h"
 
 GUI::GUI(Game& game, sf::RenderWindow& window, const sf::Font& font, Button& menuButton)
 	: game(game),
@@ -10,6 +11,8 @@ GUI::GUI(Game& game, sf::RenderWindow& window, const sf::Font& font, Button& men
 	font(font),
 	menubutton(menuButton),
 	rollbutton(font, "Roll", 32, { 300.f, 700.f }),
+	buypropertybutton(font, "Buy Property", 28, { 400.f, 650.f }),
+	notbuypropertybutton(font, "Don't Buy", 28, { 500.f, 650.f }),
 	buildbutton(font, "Build", 32, { 400.f, 700.f }),
 	endbutton(font, "End Turn", 32, { 500.f, 700.f }),
 	jailbutton(font, "Pay Jail", 32, { 600.f, 500.f }),
@@ -47,15 +50,50 @@ bool GUI::turn() //initially only allows for roll dice, after dice is rolled, al
 
 	else //allow for building and looking at stocks
 	{
-		buy();
+		//Made with help from AI
+		if (game.group->purchasePending) {
+			// Handle pending purchase
+			sf::Text prompt(
+				font,
+				"Buy property for $" +
+				std::to_string(
+					game.group->pendingProperty.cost) +
+				"?",
+				28);
 
-		stockmenu();
+			prompt.setPosition({ 350.f, 600.f });
+			window.draw(prompt);
 
-		if (pressedbutton(endbutton))
-		{
-			rolled = false;
+			const bool clickedBuy = pressedbutton(buypropertybutton);
+
+			const bool clickedNotBuy = pressedbutton(notbuypropertybutton);
+
+			if (clickedBuy)
+			{
+				game.group->buyProperty(
+					game.group->pendingProperty,
+					true);
+			}
+			else if (clickedNotBuy)	
+			{
+				game.group->purchasePending = false;
+				game.group->pendingPlayer = -1;
+				auction();
+			}
+		}
+		else {
+			buy();
+
+			stockmenu();
+
+			if (pressedbutton(endbutton))
+			{
+				rolled = false;
+			}
 		}
 	}
+
+	playersprite();
 
 	if (dice1 > 0)
 	{
@@ -92,37 +130,100 @@ bool GUI::turn() //initially only allows for roll dice, after dice is rolled, al
 
 void GUI::playersprite() //moves with dice roll
 {
-	sf::Color colors[2] = {sf::Color::Red, sf::Color::Blue};
-
-	for (int i = 0; i < game.group->players.size(); i++)
+	//Made with help from AI, but I had to debug it and make it work with the new board layout and player colors. It now works correctly.
+	const sf::Color colors[2] =
 	{
-		sf::CircleShape playersprite(12.f);
+		sf::Color::Red,
+		sf::Color::Blue
+	};
 
-		playersprite.setFillColor(colors[i % 2]);
+	for (std::size_t i = 0;
+		i < game.group->players.size();
+		++i)
+	{
+		sf::CircleShape playerSprite(12.f);
 
-		playersprite.setPosition(spots[game.group->players.at(i).space % 40] + sf::Vector2f(i * 10.f - 20.f, 0.f));
+		playerSprite.setOrigin({ 12.f, 12.f });
+		playerSprite.setFillColor(colors[i % 2]);
 
-		window.draw(playersprite);
+		const int space =
+			game.group->players.at(i).space % 40;
+
+		playerSprite.setPosition(spots[space]);
+
+		window.draw(playerSprite);
 	}
 }
 
 void GUI::locations() //marks locations for sprites
 {
-	//board is split into 11 x 11 squares, GO is bottom right
-	float w = window.getSize().x / 11.f;
-	float h = window.getSize().y / 11.f;
+	////board is split into 11 x 11 squares, GO is bottom right
+	//float w = window.getSize().x / 11.f;
+	//float h = window.getSize().y / 11.f;
 
-	for (int i = 0; i <= 10; i++)
-	{
-		spots[i] = { (10 - i) * w, 10 * h };                //bottom row, going left
-		spots[(10 + i) % 40] = { 0.f, (10 - i) * h };       //left side, going up
-		spots[(20 + i) % 40] = { i * w, 0.f };              //top row, going right
-		spots[(30 + i) % 40] = { 10 * w, i * h };           //right side, going down
-	}
-	for (int i = 0; i < 40; i++)
-	{
-		spots[i] += { w / 2.f - 12.f, h / 2.f - 12.f };     //center of the square
-	}
+	//for (int i = 0; i <= 10; i++)
+	//{
+	//	spots[i] = { (10 - i) * w, 10 * h };                //bottom row, going left
+	//	spots[(10 + i) % 40] = { 0.f, (10 - i) * h };       //left side, going up
+	//	spots[(20 + i) % 40] = { i * w, 0.f };              //top row, going right
+	//	spots[(30 + i) % 40] = { 10 * w, i * h };           //right side, going down
+	//}
+	//for (int i = 0; i < 40; i++)
+	//{
+	//	spots[i] += { w / 2.f - 12.f, h / 2.f - 12.f };     //center of the square
+	//}
+
+	//I'm going to have to manually create the vector. Used screen ruler for measurements
+	//since the loop stuff was really inconsistent
+	// Space 0: GO
+	spots[0] = { 230.f, 830.f };
+
+	// Spaces 1-10: left side, moving upward
+	spots[1] = { 230.f, 745.f };
+	spots[2] = { 230.f, 681.f };
+	spots[3] = { 230.f, 617.f };
+	spots[4] = { 230.f, 553.f };
+	spots[5] = { 230.f, 489.f };
+	spots[6] = { 230.f, 425.f };
+	spots[7] = { 230.f, 361.f };
+	spots[8] = { 230.f, 297.f };
+	spots[9] = { 230.f, 233.f };
+	spots[10] = { 230.f, 110.f };
+
+	// Spaces 11-20: top side, moving right
+	spots[11] = { 330.f, 110.f };
+	spots[12] = { 400.f, 110.f };
+	spots[13] = { 470.f, 110.f };
+	spots[14] = { 530.f, 110.f };
+	spots[15] = { 602.f, 110.f };
+	spots[16] = { 674.f, 110.f };
+	spots[17] = { 736.f, 110.f };
+	spots[18] = { 800.f, 110.f };
+	spots[19] = { 863.f, 110.f };
+	spots[20] = { 960.f, 110.f };
+
+	// Spaces 21-30: right side, moving downward
+	spots[21] = { 960.f, 220.f };
+	spots[22] = { 960.f, 282.f };
+	spots[23] = { 960.f, 344.f };
+	spots[24] = { 960.f, 406.f };
+	spots[25] = { 960.f, 485.f };
+	spots[26] = { 960.f, 554.f };
+	spots[27] = { 960.f, 622.f };
+	spots[28] = { 960.f, 690.f };
+	spots[29] = { 960.f, 750.f };
+	spots[30] = { 960.f, 850.f };
+
+	// Spaces 31-39: bottom side, moving left
+	spots[31] = { 865.f, 850.f };
+	spots[32] = { 800.f, 850.f };
+	spots[33] = { 733.f, 850.f };
+	spots[34] = { 670.f, 850.f };
+	spots[35] = { 600.f, 850.f };
+	spots[36] = { 530.f, 850.f };
+	spots[37] = { 470.f, 850.f };
+	spots[38] = { 400.f, 850.f };
+	spots[39] = { 335.f, 850.f };
 }
 
 void GUI::house() //sprites
@@ -224,36 +325,46 @@ void GUI::pause() //pause button on top of screen
 	}
 }
 
-void GUI::stockmenu() //for stocks: menus for 4 tickers and how much they'd want to sell/ buy
+void GUI::stockmenu()
 {
-	std::string tickers[4] = { "Tech", "Oil", "Bio", "Retail" };
-
-	std::string ticker = tickers[stockindex];
-
+	bool buying = true;
+	const std::string tickers[4] = { "TECH", "OIL", "BIO", "RETAIL" };
+	const std::string& ticker = tickers[stockindex];
 
 	Player& p = game.group->players.at(player);
 
-	int price = p.playerPortfolio.getAvailableStocks().at(ticker).currentPrice;
+	auto stocks = p.playerPortfolio.getAvailableStocks();
+	auto stock = stocks.find(ticker);
 
+	// Prevent .at(ticker) from crashing if the stock was not initialized.
+	if (stock == stocks.end())
+	{
+		return;
+	}
+
+	int price = stock->second.currentPrice;
 
 	std::ostringstream stockStr;
-	stockStr << ticker << "  $" << price << "   You own: " << p.playerPortfolio.getShareCount(ticker);
+	stockStr << ticker
+		<< "  $" << price
+		<< "   You own: "
+		<< p.playerPortfolio.getShareCount(ticker);
 
 	sf::Text stockText(font, stockStr.str(), 32);
-
 	stockText.setPosition({ 420.f, 380.f });
-
 	window.draw(stockText);
-
 
 	if (pressedbutton(nextbutton))
 	{
 		stockindex = (stockindex + 1) % 4;
 	}
-	if (pressedbutton(buystockbutton))
+
+	if (pressedbutton(buystockbutton)&&buying)
 	{
 		p.playerPortfolio.buyShares(ticker, 1, p.money);
+		buying = false;
 	}
+
 	if (pressedbutton(sellstockbutton))
 	{
 		p.playerPortfolio.sellShares(ticker, 1, p.money);

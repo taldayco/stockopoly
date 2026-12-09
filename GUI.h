@@ -5,19 +5,24 @@
 #include <SFML/Graphics.hpp>
 #include <string>
 #include <vector>
-#include "game.h"
 #include "Button.h"
 #include "libraries.h"
 #include <cstdlib>
 #include <ctime>
 #include <sstream>
 
+class Game;
+class Group;
+
 class GUI
 {
+	friend class Group;
+	friend class Game;
 public:
 	GUI(Game& game, sf::RenderWindow& window, const sf::Font& font, Button& menuButton);
 
 	bool turn(); //initially only allows for roll dice, after dice is rolled, allow for build, look at stocks, initate trade, jail if needed to pay
+
 
 private:
 	void playersprite(); //moves with dice roll
@@ -45,6 +50,8 @@ private:
 	const sf::Font& font;
 
 	Button& menubutton;
+	Button buypropertybutton;
+	Button notbuypropertybutton;
 	Button rollbutton;
 	Button buildbutton;
 	Button endbutton;
@@ -57,6 +64,8 @@ private:
 
 	sf::Vector2f spots[40]; //where each board space is on screen
 	int houses[40] = {};    //houses on each space (5 = hotel)
+
+
 
 	int player = 0;         //player whose turn is shown
 	int dice1 = 0;

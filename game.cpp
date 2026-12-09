@@ -75,7 +75,7 @@ int main(int argc, char** argv)
     Button menuButton(font, "Menu", 40, { 600.f, 30.f });
 
     Game game;
-    GUI gui(game, window, font, menuButton);
+    game.gui = new GUI(game, window, font, menuButton);
 
 
     while (window.isOpen())
@@ -135,7 +135,7 @@ int main(int argc, char** argv)
         {
             window.draw(background);    // drawn first, so it sits behind everything
             menuButton.render(window);  // drawn on top of the backgroun
-            inGame = gui.turn();
+            inGame = game.gui->turn();
         }
 
         window.display();
@@ -149,12 +149,39 @@ int main(int argc, char** argv)
 
 int Game::gameLoop()
 {
+    sf::RenderWindow window(sf::VideoMode({ 1200, 900 }), "Stockopoly");
+    sf::Font font;
+
+    if (!font.openFromFile("IMPACT.TTF"))
+    {
+        std::cout << "Could not load IMPACT.TTF\n";
+        return 42;
+    }
+
     while (this->getWinner() == -1) {
         //Pre-turn state saving:
         int preMoney = this->group->players.at(this->group->currentPlayer).money;
         int preSpace = this->group->players.at(this->group->currentPlayer).space;
         int preJail = this->group->players.at(this->group->currentPlayer).inJail;
         this->takeTurn();
+        if (this->group->purchasePending == true) {
+            sf::Text prompt(font, "Buy property for $" + std::to_string(this->group->pendingProperty.cost) + "?", 28);
+
+            prompt.setPosition({ 350.f, 600.f });
+            window.draw(prompt);
+
+            if (this->gui->pressedbutton(this->gui->buypropertybutton))
+            {
+                this->group->buyProperty(this->group->pendingProperty, true);
+
+                this->group->purchasePending = false;
+            }
+            else if (this->gui->pressedbutton(this->gui->notbuypropertybutton))
+            {
+                this->group->purchasePending = false;
+                this->gui->auction();
+            }
+        }
         //Post-turn state saving:
         int postMoney = this->group->players.at(this->group->currentPlayer).money;
         int postSpace = this->group->players.at(this->group->currentPlayer).space;

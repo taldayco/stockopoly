@@ -2,6 +2,7 @@
 #include "player.h"
 
 class GUI;
+class Game;
 
 class Group { //Manages the players
 
@@ -26,7 +27,7 @@ public:
 
 	int isGameOver(); //Returns -1 if there is no winner, otherwise returns the index of the winning player.
 
-	bool buyProperty(propertyData& property); //Checks if current player can buy property. If they can, asks for confirmation.
+	bool buyProperty(propertyData& property, bool confirmed); //Checks if current player can buy property. If they can, asks for confirmation.
 	//Returns false if they don't buy it or can't afford, and returns true if bought. NOT FINISHED!!!!!!
 	void auctionProperty(propertyData& property); //Auction property for all players. NOT FINISHED!!!!!! NEED USER INTERACTION
 	//BUYPROPERTY & AUCTION NOT FINISHED-NEED USER INTERACTION
@@ -35,6 +36,10 @@ public:
 	void railRent(const propertyData& landedOn); //Pays rent to owner of railroad automatically.
 	void utilityRent(const propertyData& landedOn, int rollOne, int rollTwo); //Pays rent to owner of utility automatically. Rent is based on dice roll and number of utilities owned.
 
+	int pendingPlayer; //Index of player who is pending a purchase
+	propertyData pendingProperty;
+	bool purchasePending = false;
+	bool takeExtra = false;
 private:
 	vector<Player> players; //Vector of players in game
 	int currentPlayer; //Index of the current player in the vector

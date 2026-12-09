@@ -43,10 +43,13 @@ void Group::normalTurn(int rollOne, int rollTwo) {
 	}
 	else if (landedOn.type == 5 || landedOn.type == 6 || landedOn.type == 7) {
 		if (landedOn.owner == -1) {
-			bool isBought = buyProperty(landedOn);
+			/*bool isBought = buyProperty(landedOn);
 			if (isBought == false) {
 				auctionProperty(landedOn);
-			}
+			}*/
+			this->pendingPlayer = this->currentPlayer;
+			this->pendingProperty = landedOn;
+			this->purchasePending = true;
 		}
 		else if (landedOn.type == 6) {
 			//Utility
@@ -78,7 +81,7 @@ void Group::normalTurn(int rollOne, int rollTwo) {
 		int die1 = Money::getRandom(1, 6);
 		int die2 = Money::getRandom(1, 6);
 		extraTurns++;
-		takeTurn(die1, die2);
+		this->takeExtra = true; //Extra turn is already automatically taken through GUI loop-can remove later maybe
 		return;
 	}
 	else {
@@ -195,15 +198,20 @@ void Group::utilityRent(const propertyData& landedOn, int rollOne, int rollTwo) 
 	this->players.at(landedOn.owner).money += rentOwed;
 }
 
-bool Group::buyProperty(propertyData &property) {
-	if (this->players.at(this->currentPlayer).money >= property.cost) {
-		bool buyProperty = true; //CONFIRMATION FUNCTION GOES HERE REMEMBER THIS NOTE!!!!!
+bool Group::buyProperty(propertyData &property, bool confirmed) {
+	if (this->players.at(this->pendingPlayer).money >= property.cost) {
+		Player& buyer = this->players.at(this->pendingPlayer);
+		bool buyProperty = confirmed; //CONFIRMATION FUNCTION GOES HERE REMEMBER THIS NOTE!!!!!
 		if (buyProperty == true) {
-			this->players.at(this->currentPlayer).money -= property.cost;
+			buyer.money -= property.cost;
 			propertyData& garp = property;
-			this->players.at(this->currentPlayer).addProperty(garp);
+			buyer.addProperty(garp);
+			this->purchasePending = false;
+			this->pendingPlayer = -1;
 			return true;
 		}
 	}
+	this->purchasePending = false;
+	this->pendingPlayer = -1;
 	return false;
 }

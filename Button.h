@@ -17,7 +17,7 @@ private:
 	sf::Color colorhover;
 	sf::Color colorpressed;
 	int buttonstate;
-
+	bool wasMouseDown = false;
 public:
 	Button(const sf::Font& font, const std::string& label, unsigned int size, sf::Vector2f position);
 	~Button();

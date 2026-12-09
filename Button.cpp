@@ -40,12 +40,14 @@ void Button::update(const sf::RenderWindow& window)
 {
 	sf::Vector2f mousePosView = window.mapPixelToCoords(sf::Mouse::getPosition(window));
 
+	bool mouseDown = sf::Mouse::isButtonPressed(sf::Mouse::Button::Left);
+
 	if (this->shape.getGlobalBounds().contains(mousePosView))
 	{
 		this->shape.setFillColor(this->colorhover);
 		this->buttonstate = HOVER;
 
-		if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Left))
+		if ((sf::Mouse::isButtonPressed(sf::Mouse::Button::Left)) && (!this->wasMouseDown))
 		{
 			this->shape.setFillColor(this->colorpressed);
 			this->buttonstate = PRESSED;
@@ -56,6 +58,7 @@ void Button::update(const sf::RenderWindow& window)
 		this->shape.setFillColor(this->coloridle);
 		this->buttonstate = IDLE;
 	}
+	this->wasMouseDown = mouseDown;
 }
 
 void Button::render(sf::RenderTarget& target)
