@@ -148,6 +148,38 @@ void Group::auctionProperty(propertyData& property) { //Not finished
 	
 }
 
+bool Group::buildHouse(int spotID) {
+	propertyData& property = this->spaces->getPropertyData(spotID);
+	int num;
+	if (currentPlayer == 0) {
+		num = this->players.size() - 1;
+	}
+	else {
+		num = currentPlayer - 1; //Run house code with previous player:
+	} //The house code runs AFTER a player's turn
+	Player& player = this->players.at(num);
+	if (property.type != 5) {
+		//Not buildable
+		return false;
+	}
+	if (property.owner != num) {
+		//Not owned by player
+		return false;
+	}
+	if (property.timesBuilt >= 5) {
+		//Already fully built
+		return false;
+	}
+	if (player.money < property.buildCost) {
+		//Not enough money
+		return false;
+	}
+
+	player.money -= property.buildCost;
+	property.timesBuilt++;
+	return true;
+}
+
 void Group::payRent(const propertyData& landedOn) {
 	int rentOwed = 0;
 	if (landedOn.timesBuilt == 0) {
@@ -204,7 +236,7 @@ bool Group::buyProperty(propertyData &property, bool confirmed) {
 		bool buyProperty = confirmed; //CONFIRMATION FUNCTION GOES HERE REMEMBER THIS NOTE!!!!!
 		if (buyProperty == true) {
 			buyer.money -= property.cost;
-			propertyData& garp = property;
+			propertyData& garp = this->spaces->getPropertyData(property.spotID);
 			buyer.addProperty(garp);
 			this->purchasePending = false;
 			this->pendingPlayer = -1;

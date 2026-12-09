@@ -54,6 +54,7 @@ private:
 	Button notbuypropertybutton;
 	Button rollbutton;
 	Button buildbutton;
+	Button buildSelectionButton;
 	Button endbutton;
 	Button jailbutton;
 	Button nextbutton;
@@ -66,6 +67,7 @@ private:
 	int houses[40] = {};    //houses on each space (5 = hotel)
 
 
+	int buildSelection = 0;
 
 	int player = 0;         //player whose turn is shown
 	int dice1 = 0;

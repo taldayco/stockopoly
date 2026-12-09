@@ -28,9 +28,10 @@ public:
 	int isGameOver(); //Returns -1 if there is no winner, otherwise returns the index of the winning player.
 
 	bool buyProperty(propertyData& property, bool confirmed); //Checks if current player can buy property. If they can, asks for confirmation.
-	//Returns false if they don't buy it or can't afford, and returns true if bought. NOT FINISHED!!!!!!
-	void auctionProperty(propertyData& property); //Auction property for all players. NOT FINISHED!!!!!! NEED USER INTERACTION
-	//BUYPROPERTY & AUCTION NOT FINISHED-NEED USER INTERACTION
+	//Returns false if they don't buy it or can't afford, and returns true if bought.
+	void auctionProperty(propertyData& property); //Auction property for all players. 
+
+	bool buildHouse(int spotID); //Builds a house on the property if possible. Returns true if successful
 
 	void payRent(const propertyData& landedOn);//Pays rent to owner of property automatically.
 	void railRent(const propertyData& landedOn); //Pays rent to owner of railroad automatically.

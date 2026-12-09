@@ -13,6 +13,7 @@ GUI::GUI(Game& game, sf::RenderWindow& window, const sf::Font& font, Button& men
 	rollbutton(font, "Roll", 32, { 300.f, 700.f }),
 	buypropertybutton(font, "Buy Property", 28, { 400.f, 650.f }),
 	notbuypropertybutton(font, "Don't Buy", 28, { 500.f, 650.f }),
+	buildSelectionButton(font, "Next Property", 28, { 500.f, 600.f }),
 	buildbutton(font, "Build", 32, { 400.f, 700.f }),
 	endbutton(font, "End Turn", 32, { 500.f, 700.f }),
 	jailbutton(font, "Pay Jail", 32, { 600.f, 500.f }),
@@ -231,11 +232,11 @@ void GUI::house() //sprites
 	//make house sprites to be placed 
 	for (int i = 0; i < 40; i++)
 	{
-		for (int j = 0; j < houses[i]; j++)
+		for (int j = 0; j < game.group->spaces->getPropertyData(i).timesBuilt; j++)
 		{
 			sf::RectangleShape houseSprite({ 10.f, 10.f });
 
-			if (houses[i] == 5) //5 = hotel
+			if (game.group->spaces->getPropertyData(i).timesBuilt == 5) //5 = hotel
 			{
 				houseSprite.setFillColor(sf::Color::Red);
 			}
@@ -269,27 +270,88 @@ void GUI::diceroll() //rolls number then makes dice appear
 	rolled = true;
 }
 
-void GUI::buy() //buy house function
+//void GUI::buy() //buy house function
+//{
+//	//popup option in turn
+//	if (!pressedbutton(buildbutton))
+//	{	
+//		return;
+//	}
+//
+//
+//	int spot = game.group->players.at(player).space % 40;
+//
+//	propertyData property = game.group->spaces->getPropertyData(spot);
+//
+//
+//	//if chosen then money is reduced
+//	if (property.type == 5 && houses[spot] < 5 && game.group->players.at(player).money >= property.buildCost)
+//	{
+//		game.group->players.at(player).money -= property.buildCost;
+//
+//		//house sprite placed on board png
+//		houses[spot]++;
+//	}
+//}
+
+void GUI::buy()
 {
-	//popup option in turn
-	if (!pressedbutton(buildbutton))
-	{	
+	int num;
+	if (this->game.group->currentPlayer == 0) {
+		num = this->game.group->players.size() - 1;
+	}
+	else {
+		num = this->game.group->currentPlayer - 1; //Run house code with previous player:
+	} //The house code runs AFTER a player's turn
+
+	Player& currentPlayer = game.group->players.at(num);
+
+	std::vector<int> buildableSpots;
+
+	for (int spotID : currentPlayer.playerInventory)
+	{
+		propertyData& property =
+			game.group->spaces->getPropertyData(spotID);
+
+		if (property.type == 5 &&
+			property.owner == player )
+		{
+			buildableSpots.push_back(spotID);
+		}
+	}
+
+	if (buildableSpots.empty())
+	{
+		sf::Text message(font, "You do not own any buildable properties.", 24);
+
+		message.setPosition({ 350.f, 540.f });
+		window.draw(message);
 		return;
 	}
 
+	buildSelection %= static_cast<int>(buildableSpots.size());
 
-	int spot = game.group->players.at(player).space % 40;
+	const int selectedSpot = buildableSpots.at(buildSelection);
 
-	propertyData property = game.group->spaces->getPropertyData(spot);
+	propertyData& selectedProperty = game.group->spaces->getPropertyData(selectedSpot);
 
+	std::ostringstream propertyText;
+	propertyText << selectedProperty.name << "  Houses: " << selectedProperty.timesBuilt << "/5  Cost: $" << selectedProperty.buildCost;
 
-	//if chosen then money is reduced
-	if (property.type == 5 && houses[spot] < 5 && game.group->players.at(player).money >= property.buildCost)
+	sf::Text menuText(font, propertyText.str(), 24);
+
+	menuText.setPosition({ 350.f, 540.f });
+	window.draw(menuText);
+
+	if (pressedbutton(buildSelectionButton))
 	{
-		game.group->players.at(player).money -= property.buildCost;
+		buildSelection++;
+		buildSelection %= static_cast<int>(buildableSpots.size());
+	}
 
-		//house sprite placed on board png
-		houses[spot]++;
+	if (pressedbutton(buildbutton))
+	{
+		game.group->buildHouse(selectedSpot);
 	}
 }
 

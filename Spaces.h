@@ -18,6 +18,8 @@ struct propertyData {//May add to data as needed
 	int cost=0; //If type is 0, add this number to their money. If type is 1, subtract this number from player's money.
 	//Also, if type is 5-7, this is purchase cost. Mortgaging is half the property cost. Must pay mortgage plus 10% to unmortgage
 
+	string name = ""; //Name of property, for displaying
+
 	bool isMortgaged = false; //True if mortgaged-can't collect rent
 	int buildCost=0; //Cost to build on property-not fixed accross all properties, but cost to build a house and a hotel is the same
 	int baseRent=0; //base rent, usually low:
