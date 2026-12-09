@@ -6,8 +6,8 @@ class Game;
 
 class Group { //Manages the players
 
-friend class GUI;
-friend class Game;
+	friend class GUI;
+	friend class Game;
 
 public:
 	Group(Spaces* spacePtr, Deck* deckPtr, int numPlayers = 2) {
@@ -91,3 +91,4 @@ private:
 	int extraTurns; //Tracks extra turns a player has taken-used for doubles in a row. If 3, go to jail.
 	bool rolled = false;
 	vector<bool> inAuction;
+};
