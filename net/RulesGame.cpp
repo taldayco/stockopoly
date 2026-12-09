@@ -7,6 +7,7 @@ const int SQUARE_COUNT = 40;
 const int MARKET_OPEN_SPOT = 20;
 const int JAIL_SPOT = 10;
 const int HISTORY_CAP = 100;
+const int OPENING_TICKS = 25;
 
 RulesGame::RulesGame(const GameConfig &newConfig)
     : config(newConfig), pSpaces(std::make_unique<Spaces>()),
@@ -16,6 +17,10 @@ RulesGame::RulesGame(const GameConfig &newConfig)
                                   static_cast<int>(newConfig.players.size()))),
       burstTicks(0) {
   recordPrices();
+  for (int i = 0; i < OPENING_TICKS; i++) {
+    Portfolio::tickMarket();
+    recordPrices();
+  }
 }
 
 RulesGame::~RulesGame() {}
@@ -28,6 +33,31 @@ ActionResult RulesGame::apply(int seat, const std::string &action,
   if (seat < 0 || seat >= pGroup->getPlayerCount()) {
     return {false, "BAD_SEAT"};
   }
+  if (action == "auctionBid" || action == "auctionPullOut") {
+    bool done = action == "auctionBid" ? pGroup->auctionBid(seat)
+                                       : pGroup->auctionPullOut(seat);
+    if (!done) {
+      return {false, "NOT_YOUR_BID"};
+    }
+    GameEvent bid;
+    bid.type = action;
+    bid.seat = seat;
+    bid.amount = pGroup->auctionBidAmount;
+    emit(bid);
+    return {true, ""};
+  }
+  if (action == "acceptTrade" || action == "rejectTrade") {
+    bool done = action == "acceptTrade" ? pGroup->acceptTrade(seat)
+                                        : pGroup->rejectTrade(seat);
+    if (!done) {
+      return {false, "NO_TRADE"};
+    }
+    GameEvent answer;
+    answer.type = action;
+    answer.seat = seat;
+    emit(answer);
+    return {true, ""};
+  }
   bool isTrade = action == "buyStock" || action == "sellStock";
   if (burstTicks > 0 && !isTrade) {
     return {false, "MARKET_OPEN"};
@@ -35,16 +65,39 @@ ActionResult RulesGame::apply(int seat, const std::string &action,
   if (seat != pGroup->getCurrentPlayer()) {
     return {false, "NOT_YOUR_TURN"};
   }
+  if (action == "sellProperty") {
+    if (!pGroup->sellProperty(args.spaceIndex)) {
+      return {false, "CANNOT_SELL"};
+    }
+    GameEvent sold;
+    sold.type = "sold";
+    sold.seat = seat;
+    sold.to = args.spaceIndex;
+    emit(sold);
+    return {true, ""};
+  }
+  if (action == "proposeTrade") {
+    if (!pGroup->proposeTrade(args.targetSeat, args.spaceIndex,
+                              args.otherSpaceIndex, args.amount)) {
+      return {false, "BAD_TRADE"};
+    }
+    GameEvent proposed;
+    proposed.type = "tradeProposed";
+    proposed.seat = seat;
+    proposed.otherSeat = args.targetSeat;
+    emit(proposed);
+    return {true, ""};
+  }
 
   if (action == "rollDice") {
     return roll(seat);
   }
   if (action == "buyProperty") {
-    int spot = pGroup->getPendingSpot();
-    if (spot < 0) {
+    if (!pGroup->purchasePending) {
       return {false, "NOTHING_TO_BUY"};
     }
-    int cost = pGroup->getSpace(spot).cost;
+    int spot = pGroup->pendingProperty.spotID;
+    int cost = pGroup->pendingProperty.cost;
     if (!pGroup->confirmBuy()) {
       return {false, "INSUFFICIENT_FUNDS"};
     }
@@ -79,9 +132,10 @@ ActionResult RulesGame::apply(int seat, const std::string &action,
   }
   if (action == "endTurn") {
     if (!pGroup->endTurn()) {
-      return {false, pGroup->getPending() != PENDING_NONE ? "DECIDE_FIRST"
-                                                          : "ROLL_FIRST"};
+      return {false, pGroup->isBusy() ? "DECIDE_FIRST" : "ROLL_FIRST"};
     }
+    Portfolio::tickMarket();
+    recordPrices();
     if (isFinished()) {
       GameEvent over;
       over.type = "gameOver";
@@ -124,7 +178,7 @@ ActionResult RulesGame::apply(int seat, const std::string &action,
 
 ActionResult RulesGame::roll(int seat) {
   // Group does not report what happened, so the state before and after the
-  // roll is compared to build the events the client animates
+  // roll is compared to build the events
   const Player &before = pGroup->getPlayer(seat);
   int from = before.space % SQUARE_COUNT;
   bool wasInJail = before.inJail != -1;
@@ -132,8 +186,7 @@ ActionResult RulesGame::roll(int seat) {
   int d1 = Money::getRandom(1, 6);
   int d2 = Money::getRandom(1, 6);
   if (!pGroup->rollDice(d1, d2)) {
-    return {false, pGroup->getPending() == PENDING_BUY ? "DECIDE_FIRST"
-                                                       : "ALREADY_ROLLED"};
+    return {false, pGroup->isBusy() ? "DECIDE_FIRST" : "ALREADY_ROLLED"};
   }
 
   GameEvent rolled;
@@ -175,7 +228,6 @@ ActionResult RulesGame::roll(int seat) {
     started.seat = seat;
     emit(started);
   }
-  recordPrices();
   return {true, ""};
 }
 
@@ -217,18 +269,33 @@ GameView RulesGame::getView() const {
   view.currentSeat = pGroup->getCurrentPlayer();
   view.seed = config.seed;
   view.roundLimit = config.roundLimit;
-  view.d1 = pGroup->getLastRollOne();
-  view.d2 = pGroup->getLastRollTwo();
+  view.d1 = pGroup->lastRollOne;
+  view.d2 = pGroup->lastRollTwo;
 
   if (burstTicks > 0) {
     view.pending.kind = "MarketOpenBurst";
     view.pending.ticksRemaining = burstTicks;
-  } else if (pGroup->getPending() == PENDING_BUY) {
+  } else if (pGroup->purchasePending) {
     view.pending.kind = "BuyDecision";
-    view.pending.seat = pGroup->getCurrentPlayer();
-    view.pending.spaceIndex = pGroup->getPendingSpot();
-    view.pending.amount = pGroup->getSpace(pGroup->getPendingSpot()).cost;
+    view.pending.seat = pGroup->pendingPlayer;
+    view.pending.spaceIndex = pGroup->pendingProperty.spotID;
+    view.pending.amount = pGroup->pendingProperty.cost;
+  } else if (pGroup->auctionPending) {
+    view.pending.kind = "Auction";
+    view.pending.seat = pGroup->auctionTurn;
+    view.pending.spaceIndex = pGroup->auctionSpot;
+    view.pending.amount = pGroup->auctionBidAmount;
+    view.pending.creditorSeat = pGroup->auctionBidder;
+  } else if (pGroup->tradePending) {
+    view.pending.kind = "Trade";
+    view.pending.seat = pGroup->tradeTo;
+    view.pending.creditorSeat = pGroup->tradeFrom;
+    view.pending.spaceIndex = pGroup->tradeGiveSpot;
+    view.pending.otherSpaceIndex = pGroup->tradeWantSpot;
+    view.pending.amount = pGroup->tradeCash;
   }
+
+  view.pending.cardText = pGroup->lastCard;
 
   for (int i = 0; i < pGroup->getPlayerCount(); i++) {
     const Player &player = pGroup->getPlayer(i);
@@ -259,6 +326,7 @@ GameView RulesGame::getView() const {
     const propertyData &space = pGroup->getSpace(spot);
     SquareView square;
     square.ownerSeat = space.owner;
+    square.price = space.cost;
     square.houses = space.timesBuilt;
     square.mortgaged = space.isMortgaged;
     view.squares.push_back(square);
@@ -291,11 +359,9 @@ std::vector<GameEvent> RulesGame::takeEvents() {
 void RulesGame::recordPrices() {
   for (const auto &pair : Portfolio::getAvailableStocks()) {
     std::vector<int> &history = priceHistory[pair.first];
-    if (history.empty() || history.back() != pair.second.currentPrice) {
-      history.push_back(pair.second.currentPrice);
-      if (static_cast<int>(history.size()) > HISTORY_CAP) {
-        history.erase(history.begin());
-      }
+    history.push_back(pair.second.currentPrice);
+    if (static_cast<int>(history.size()) > HISTORY_CAP) {
+      history.erase(history.begin());
     }
   }
 }

@@ -22,6 +22,9 @@ struct ActionArgs {
   std::string symbol;
   int quantity = 0;
   int spaceIndex = -1;
+  int otherSpaceIndex = -1;
+  int targetSeat = -1;
+  int amount = 0;
 };
 
 struct ActionResult {

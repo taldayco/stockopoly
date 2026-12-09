@@ -1,139 +1,156 @@
 #include "group.h"
 
-//Plays a whole turn at once using the action methods-kept so the local GUI still works
+const int BID_STEP = 10;
+
 void Group::takeTurn(int rollOne, int rollTwo) {
-	if (!rollDice(rollOne, rollTwo)) {
+	if (rollOne < 1 || rollTwo < 1 || rollOne > 6 || rollTwo > 6) {
+		cout << "Error: Invalid dice input. Please fix this" << endl;
 		return;
 	}
-	if (pending == PENDING_BUY && !confirmBuy()) {
-		declineBuy();
+	this->lastRollOne = rollOne;
+	this->lastRollTwo = rollTwo;
+	this->rolled = true;
+	this->takeExtra = false;
+	this->lastCard = "";
+	if (this->players.at(this->currentPlayer).inJail == -1) {
+		this->normalTurn(rollOne, rollTwo);
+		return;
 	}
-	while (!rolled) {
-		int die1 = Money::getRandom(1, 6);
-		int die2 = Money::getRandom(1, 6);
-		if (!rollDice(die1, die2)) {
-			break;
+	else {
+		this->jailTurn(rollOne, rollTwo);
+		return;
+	}
+}
+
+void Group::normalTurn(int rollOne, int rollTwo) {
+	int prevSpace = this->players.at(this->currentPlayer).space;
+	this->players.at(this->currentPlayer).space += rollOne + rollTwo;
+	propertyData landedOn = this->spaces->getPropertyData((this->players.at(this->currentPlayer).space) % 40);
+	
+	int n1 = prevSpace / 40; //Int division of prev-check if player passed GO
+	int n2 = (this->players.at(this->currentPlayer).space) / 40; //Int division of after
+	//If n2 > n1, the player passed a multiple of 40, meaning they passed GO!
+	if (n2 > n1) { //True if player passed GO or landed on it.
+		this->players.at(this->currentPlayer).money += 200;
+	}
+	//Potential places for string return-could have an "event" that signals what happened, for GUI stuff
+	if (landedOn.type == 1) { //Tax
+		this->players.at(this->currentPlayer).money -= landedOn.cost;
+	}
+	else if (landedOn.type == 2) { //Chance
+		Card* chanceCard = this->gameDeck->drawChance();
+		this->lastCard = "Chance: " + chanceCard->getDescription();
+		chanceCard->applyEffect(this->players.at(this->currentPlayer).money, this->players.at(this->currentPlayer).playerPortfolio);
+	}
+	else if (landedOn.type == 3) { //Community Chest
+		Card* communityChestCard = this->gameDeck->drawCommunity();
+		this->lastCard = "Community Chest: " + communityChestCard->getDescription();
+		communityChestCard->applyEffect(this->players.at(this->currentPlayer).money, this->players.at(this->currentPlayer).playerPortfolio);
+	}
+	else if (landedOn.type == 4 || landedOn.type == -1) {
+		//Jail/Just visiting or free parking space-Nothing happens
+	}
+	else if (landedOn.type == 5 || landedOn.type == 6 || landedOn.type == 7) {
+		if (landedOn.owner == -1) {
+			this->pendingPlayer = this->currentPlayer;
+			this->pendingProperty = landedOn;
+			this->purchasePending = true;
 		}
-		if (pending == PENDING_BUY && !confirmBuy()) {
-			declineBuy();
+		else if (landedOn.owner == this->currentPlayer) {
+			//Own property-nothing happens
+		}
+		else if (landedOn.type == 6) {
+			//Utility
+			utilityRent(landedOn, rollOne, rollTwo);
+		}
+		else if (landedOn.type == 7) {
+			//Railroad rent
+			railRent(landedOn);
+		}
+		else {
+			//Pay rent
+			payRent(landedOn);
+		}
+
+	}
+	else if (landedOn.type == 8) {
+		//Go to jail space
+		this->players.at(this->currentPlayer).getsExtraTurn = false;
+		this->players.at(this->currentPlayer).space = 10; //Sprite movement logic could go here-or could just track before location and after and move sprite then
+		this->players.at(this->currentPlayer).inJail = 3;
+	}
+
+	if (this->players.at(this->currentPlayer).money < 0) {
+		//Bankruptcy
+		//Button to declare bankruptcy or try to get out via trading/selling homes/mortgaging
+	}
+	if ((rollOne == rollTwo) && this->players.at(this->currentPlayer).getsExtraTurn == true) { //Added check for jail status to prevent moving after being sent to jail
+		//Extra turn
+		extraTurns++;
+		if (extraTurns >= 3) {
+			this->players.at(this->currentPlayer).space = 10;
+			this->players.at(this->currentPlayer).inJail = 3;
+			return;
+		}
+		this->takeExtra = true; //Extra turn is already automatically taken through GUI loop-can remove later maybe
+		return;
+	}
+}
+
+void Group::jailTurn(int rollOne, int rollTwo) {
+	if (rollOne == rollTwo) {
+		this->players.at(this->currentPlayer).inJail = -1;
+		this->players.at(this->currentPlayer).getsExtraTurn = false;
+		this->normalTurn(rollOne, rollTwo);
+		return;
+	}
+	else {
+		this->players.at(this->currentPlayer).inJail--;
+		if (this->players.at(this->currentPlayer).inJail == 0) {
+			this->players.at(this->currentPlayer).money -= 50;
+			this->players.at(this->currentPlayer).inJail = -1;
+			this->normalTurn(rollOne, rollTwo);
+			return;
 		}
 	}
-	endTurn();
 }
 
 bool Group::rollDice(int rollOne, int rollTwo) {
 	if (rollOne < 1 || rollTwo < 1 || rollOne > 6 || rollTwo > 6) {
 		return false;
 	}
-	if (rolled || pending != PENDING_NONE) {
+	if (this->hasRolled() || this->isBusy()) {
 		return false;
 	}
-	Player& current = players.at(currentPlayer);
-	lastRollOne = rollOne;
-	lastRollTwo = rollTwo;
-	rolled = true;
-
-	if (current.inJail != -1) {
-		if (rollOne == rollTwo) {
-			current.inJail = -1;
-			current.getsExtraTurn = false;
-		}
-		else {
-			current.inJail--;
-			if (current.inJail == 0) {
-				current.money -= 50;
-				current.inJail = -1;
-			}
-			else {
-				return true;
-			}
-		}
-	}
-
-	int prevSpace = current.space;
-	current.space += rollOne + rollTwo;
-	if (current.space / 40 > prevSpace / 40) {
-		current.money += 200;
-	}
-	propertyData& landedOn = spaces->getPropertyData(current.space % 40);
-	landOn(landedOn, rollOne, rollTwo);
-
-	if (rollOne == rollTwo && current.getsExtraTurn && current.inJail == -1) {
-		extraTurns++;
-		if (extraTurns >= 3) {
-			current.space = 10;
-			current.inJail = 3;
-		}
-		else {
-			rolled = false;
-		}
-	}
+	this->takeTurn(rollOne, rollTwo);
 	return true;
-}
-
-void Group::landOn(propertyData& landedOn, int rollOne, int rollTwo) {
-	Player& current = players.at(currentPlayer);
-	if (landedOn.type == 1) {
-		current.money -= landedOn.cost;
-	}
-	else if (landedOn.type == 2) {
-		Card* chanceCard = gameDeck->drawChance();
-		chanceCard->applyEffect(current.money, current.playerPortfolio);
-	}
-	else if (landedOn.type == 3) {
-		Card* communityChestCard = gameDeck->drawCommunity();
-		communityChestCard->applyEffect(current.money, current.playerPortfolio);
-	}
-	else if (landedOn.type == 5 || landedOn.type == 6 || landedOn.type == 7) {
-		if (landedOn.owner == -1) {
-			//Wait for confirmBuy or declineBuy instead of asking here-the server can't stop for input
-			pending = PENDING_BUY;
-			pendingSpot = landedOn.spotID;
-		}
-		else if (landedOn.owner != current.id) {
-			if (landedOn.type == 6) {
-				utilityRent(landedOn, rollOne, rollTwo);
-			}
-			else if (landedOn.type == 7) {
-				railRent(landedOn);
-			}
-			else {
-				payRent(landedOn);
-			}
-		}
-	}
-	else if (landedOn.type == 8) {
-		current.getsExtraTurn = false;
-		current.space = 10;
-		current.inJail = 3;
-	}
 }
 
 bool Group::confirmBuy() {
-	if (pending != PENDING_BUY) {
+	if (!this->purchasePending) {
 		return false;
 	}
-	propertyData& property = spaces->getPropertyData(pendingSpot);
-	if (!buyProperty(property)) {
+	propertyData& property = this->spaces->getPropertyData(this->pendingProperty.spotID);
+	if (this->players.at(this->pendingPlayer).money < property.cost) {
 		return false;
 	}
-	pending = PENDING_NONE;
-	pendingSpot = -1;
-	return true;
+	return this->buyProperty(property, true);
 }
 
 bool Group::declineBuy() {
-	if (pending != PENDING_BUY) {
+	if (!this->purchasePending) {
 		return false;
 	}
-	pending = PENDING_NONE;
-	pendingSpot = -1;
+	propertyData& property = this->spaces->getPropertyData(this->pendingProperty.spotID);
+	this->purchasePending = false;
+	this->pendingPlayer = -1;
+	this->auctionProperty(property);
 	return true;
 }
 
 bool Group::payJail() {
-	Player& current = players.at(currentPlayer);
-	if (current.inJail == -1 || rolled) {
+	Player& current = this->players.at(this->currentPlayer);
+	if (current.inJail == -1 || this->rolled || this->isBusy()) {
 		return false;
 	}
 	current.money -= 50;
@@ -142,101 +159,224 @@ bool Group::payJail() {
 }
 
 bool Group::endTurn() {
-	if (!rolled || pending != PENDING_NONE) {
+	if (!this->hasRolled() || this->isBusy()) {
 		return false;
 	}
-	advancePlayer();
+	this->players.at(this->currentPlayer).getsExtraTurn = true; //Reset if their turn proceeded normally
+	this->rolled = false;
+	this->takeExtra = false;
+	this->lastCard = "";
+	extraTurns = 0;
+	for (int i = 0; i < this->players.size(); i++) {
+		this->currentPlayer++;
+		if (this->currentPlayer >= this->players.size()) {
+			this->currentPlayer = 0;
+		}
+		if (!this->isBankrupt(this->currentPlayer)) {
+			break;
+		}
+	}
 	return true;
 }
 
-void Group::advancePlayer() {
-	players.at(currentPlayer).getsExtraTurn = true;
-	rolled = false;
-	extraTurns = 0;
-	for (int i = 0; i < static_cast<int>(players.size()); i++) {
-		currentPlayer = (currentPlayer + 1) % static_cast<int>(players.size());
-		if (!isBankrupt(currentPlayer)) {
-			return;
-		}
-	}
-}
-
 bool Group::buyStock(const string& ticker, int quantity) {
-	if (pending != PENDING_NONE) {
+	if (this->isBusy()) {
 		return false;
 	}
-	Player& current = players.at(currentPlayer);
+	Player& current = this->players.at(this->currentPlayer);
 	return current.playerPortfolio.buyShares(ticker, quantity, current.money);
 }
 
 bool Group::sellStock(const string& ticker, int quantity) {
-	if (pending != PENDING_NONE) {
+	if (this->isBusy()) {
 		return false;
 	}
-	Player& current = players.at(currentPlayer);
+	Player& current = this->players.at(this->currentPlayer);
 	return current.playerPortfolio.sellShares(ticker, quantity, current.money);
 }
 
+void Group::auctionProperty(propertyData& property) {
+	this->auctionPending = true;
+	this->auctionSpot = property.spotID;
+	this->auctionBidAmount = 0;
+	this->auctionBidder = -1;
+	this->inAuction.clear();
+	for (int i = 0; i < this->players.size(); i++) {
+		this->inAuction.push_back(!this->isBankrupt(i));
+	}
+	this->auctionTurn = this->currentPlayer;
+	this->nextBidder();
+}
+
+bool Group::auctionBid(int player) {
+	if (!this->auctionPending || player != this->auctionTurn) {
+		return false;
+	}
+	if (this->players.at(player).money < this->auctionBidAmount + BID_STEP) {
+		return false;
+	}
+	this->auctionBidAmount += BID_STEP;
+	this->auctionBidder = player;
+	this->nextBidder();
+	return true;
+}
+
+bool Group::auctionPullOut(int player) {
+	if (!this->auctionPending || player != this->auctionTurn) {
+		return false;
+	}
+	this->inAuction.at(player) = false;
+	this->nextBidder();
+	return true;
+}
+
+void Group::nextBidder() {
+	int remaining = 0;
+	for (int i = 0; i < this->inAuction.size(); i++) {
+		if (this->inAuction.at(i)) {
+			remaining++;
+		}
+	}
+	if (remaining == 0 || (remaining == 1 && this->auctionBidder != -1)) {
+		this->finishAuction();
+		return;
+	}
+	do {
+		this->auctionTurn = (this->auctionTurn + 1) % this->players.size();
+	} while (!this->inAuction.at(this->auctionTurn));
+}
+
+void Group::finishAuction() {
+	if (this->auctionBidder != -1) {
+		propertyData& property = this->spaces->getPropertyData(this->auctionSpot);
+		this->players.at(this->auctionBidder).money -= this->auctionBidAmount;
+		this->players.at(this->auctionBidder).addProperty(property);
+	}
+	this->auctionPending = false;
+	this->auctionTurn = -1;
+}
+
+bool Group::ownsTradable(int player, int spotID) const {
+	if (spotID == -1) {
+		return true;
+	}
+	if (spotID < 0 || spotID >= 40) {
+		return false;
+	}
+	const propertyData& property = this->spaces->getPropertyData(spotID);
+	return property.owner == player && property.timesBuilt == 0;
+}
+
+bool Group::proposeTrade(int toPlayer, int giveSpot, int wantSpot, int cash) {
+	if (this->isBusy() || toPlayer < 0 || toPlayer >= this->players.size()) {
+		return false;
+	}
+	if (toPlayer == this->currentPlayer || this->isBankrupt(toPlayer)) {
+		return false;
+	}
+	if (giveSpot == -1 && wantSpot == -1) {
+		return false;
+	}
+	if (!this->ownsTradable(this->currentPlayer, giveSpot) || !this->ownsTradable(toPlayer, wantSpot)) {
+		return false;
+	}
+	if (cash > this->players.at(this->currentPlayer).money || -cash > this->players.at(toPlayer).money) {
+		return false;
+	}
+	this->tradePending = true;
+	this->tradeFrom = this->currentPlayer;
+	this->tradeTo = toPlayer;
+	this->tradeGiveSpot = giveSpot;
+	this->tradeWantSpot = wantSpot;
+	this->tradeCash = cash;
+	return true;
+}
+
+bool Group::acceptTrade(int player) {
+	if (!this->tradePending || player != this->tradeTo) {
+		return false;
+	}
+	Player& from = this->players.at(this->tradeFrom);
+	Player& to = this->players.at(this->tradeTo);
+	if (this->tradeGiveSpot != -1) {
+		propertyData& give = this->spaces->getPropertyData(this->tradeGiveSpot);
+		from.removeProperty(give);
+		to.addProperty(give);
+	}
+	if (this->tradeWantSpot != -1) {
+		propertyData& want = this->spaces->getPropertyData(this->tradeWantSpot);
+		to.removeProperty(want);
+		from.addProperty(want);
+	}
+	from.money -= this->tradeCash;
+	to.money += this->tradeCash;
+	this->tradePending = false;
+	return true;
+}
+
+bool Group::rejectTrade(int player) {
+	if (!this->tradePending || (player != this->tradeTo && player != this->tradeFrom)) {
+		return false;
+	}
+	this->tradePending = false;
+	return true;
+}
+
+bool Group::sellProperty(int spotID) {
+	if (this->isBusy() || spotID == -1 || !this->ownsTradable(this->currentPlayer, spotID)) {
+		return false;
+	}
+	propertyData& property = this->spaces->getPropertyData(spotID);
+	Player& current = this->players.at(this->currentPlayer);
+	current.removeProperty(property);
+	current.money += property.cost / 2;
+	return true;
+}
+
 int Group::getCurrentPlayer() const {
-	return currentPlayer;
+	return this->currentPlayer;
 }
 
 int Group::getPlayerCount() const {
-	return static_cast<int>(players.size());
+	return this->players.size();
 }
 
 const Player& Group::getPlayer(int index) const {
-	return players.at(index);
+	return this->players.at(index);
 }
 
 const propertyData& Group::getSpace(int spotID) const {
-	return spaces->getPropertyData(spotID);
-}
-
-PendingDecision Group::getPending() const {
-	return pending;
-}
-
-int Group::getPendingSpot() const {
-	return pendingSpot;
+	return this->spaces->getPropertyData(spotID);
 }
 
 bool Group::hasRolled() const {
-	return rolled;
+	return this->rolled && !this->takeExtra;
 }
 
-int Group::getLastRollOne() const {
-	return lastRollOne;
-}
-
-int Group::getLastRollTwo() const {
-	return lastRollTwo;
+bool Group::isBusy() const {
+	return this->purchasePending || this->auctionPending || this->tradePending;
 }
 
 bool Group::isBankrupt(int index) const {
-	return players.at(index).money < 0;
+	return this->players.at(index).money < 0;
 }
 
 int Group::isGameOver() {
 	int losers = 0; //Tracks num of bankrupt losers
-	for (int i = 0; i < static_cast<int>(this->players.size()); i++) {
+	for (int i = 0; i < this->players.size(); i++) {
 		if (this->players.at(i).money < 0) {
 			losers++; //Find losers
 		}
 	}
-	if (losers == static_cast<int>(this->players.size()) - 1) {
+	if (losers == this->players.size() - 1) {
 		// One player remains
-		for (int i = 0; i < static_cast<int>(this->players.size()); i++) {
+		for (int i = 0; i < this->players.size(); i++) {
 			if (this->players.at(i).money >= 0) {
 				return i; //Give winner
 			}
 		}
 	}
 	return -1; // No winner yet
-}
-
-void Group::auctionProperty(propertyData& property) { //Not finished
-	
 }
 
 void Group::payRent(const propertyData& landedOn) {
@@ -289,11 +429,20 @@ void Group::utilityRent(const propertyData& landedOn, int rollOne, int rollTwo) 
 	this->players.at(landedOn.owner).money += rentOwed;
 }
 
-bool Group::buyProperty(propertyData &property) {
-	if (this->players.at(this->currentPlayer).money >= property.cost) {
-		this->players.at(this->currentPlayer).money -= property.cost;
-		this->players.at(this->currentPlayer).addProperty(property);
-		return true;
+bool Group::buyProperty(propertyData &property, bool confirmed) {
+	if (this->players.at(this->pendingPlayer).money >= property.cost) {
+		Player& buyer = this->players.at(this->pendingPlayer);
+		bool buyProperty = confirmed;
+		if (buyProperty == true) {
+			buyer.money -= property.cost;
+			propertyData& garp = property;
+			buyer.addProperty(garp);
+			this->purchasePending = false;
+			this->pendingPlayer = -1;
+			return true;
+		}
 	}
+	this->purchasePending = false;
+	this->pendingPlayer = -1;
 	return false;
 }

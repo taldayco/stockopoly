@@ -60,6 +60,7 @@ static PlayerView playerFromJson(const Json &json) {
 static Json squareToJson(const SquareView &square) {
   Json json;
   json["ownerSeat"] = square.ownerSeat;
+  json["price"] = square.price;
   json["houses"] = square.houses;
   json["mortgaged"] = square.mortgaged;
   return json;
@@ -68,6 +69,7 @@ static Json squareToJson(const SquareView &square) {
 static SquareView squareFromJson(const Json &json) {
   SquareView square;
   square.ownerSeat = getInt(json, "ownerSeat", -1);
+  square.price = getInt(json, "price");
   square.houses = getInt(json, "houses");
   square.mortgaged = getBool(json, "mortgaged");
   return square;
@@ -102,6 +104,7 @@ static Json pendingToJson(const PendingView &pending) {
   json["kind"] = pending.kind;
   json["seat"] = pending.seat;
   json["spaceIndex"] = pending.spaceIndex;
+  json["otherSpaceIndex"] = pending.otherSpaceIndex;
   json["cardText"] = pending.cardText;
   json["amount"] = pending.amount;
   json["creditorSeat"] = pending.creditorSeat;
@@ -114,6 +117,7 @@ static PendingView pendingFromJson(const Json &json) {
   pending.kind = getString(json, "kind", "None");
   pending.seat = getInt(json, "seat", -1);
   pending.spaceIndex = getInt(json, "spaceIndex", -1);
+  pending.otherSpaceIndex = getInt(json, "otherSpaceIndex", -1);
   pending.cardText = getString(json, "cardText");
   pending.amount = getInt(json, "amount");
   pending.creditorSeat = getInt(json, "creditorSeat", -1);

@@ -88,6 +88,8 @@ if(STOCKOPOLY_WITH_SFML)
         client/GameScreen.cpp
         client/MenuScreen.h
         client/MenuScreen.cpp
+        client/StockChart.h
+        client/StockChart.cpp
         gui/Button.h
         gui/Button.cpp
     )
@@ -97,6 +99,13 @@ if(STOCKOPOLY_WITH_SFML)
         ${CMAKE_SOURCE_DIR}/gui/impact.ttf
         $<TARGET_FILE_DIR:StockopolyClient>/impact.ttf
     )
+    if(EXISTS ${CMAKE_SOURCE_DIR}/assets/StockopolyBG.png)
+        add_custom_command(TARGET StockopolyClient POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy
+            ${CMAKE_SOURCE_DIR}/assets/StockopolyBG.png
+            $<TARGET_FILE_DIR:StockopolyClient>/StockopolyBG.png
+        )
+    endif()
 endif()
 
 add_executable(NetTests

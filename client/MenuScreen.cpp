@@ -14,7 +14,8 @@ MenuScreen::MenuScreen(sf::RenderWindow &newWindow, const sf::Font &newFont)
       createButton(newFont, "Create Room", 44, {440.f, 560.f}),
       joinButton(newFont, "Join Room", 44, {770.f, 560.f}),
       connectButton(newFont, "Connect", 44, {480.f, 620.f}),
-      backButton(newFont, "Back", 44, {740.f, 620.f}), joining(false),
+      backButton(newFont, "Back", 44, {740.f, 620.f}),
+      debugButton(newFont, "Debug", 36, {600.f, 640.f}), joining(false),
       active(NAME), mouseWasDown(false), status("Connection: closed") {}
 
 void MenuScreen::handleEvent(const sf::Event &event) {
@@ -63,6 +64,9 @@ MenuScreen::Choice MenuScreen::draw() {
     if (clicked(joinButton)) {
       joining = true;
       active = HOST;
+    }
+    if (clicked(debugButton)) {
+      choice = DEBUG;
     }
   }
   drawCentered(status, 700.f, 28, TEXT_COLOR);

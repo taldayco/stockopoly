@@ -26,6 +26,7 @@ struct PlayerView {
 
 struct SquareView {
   int ownerSeat = -1;
+  int price = 0;
   int houses = 0;
   bool mortgaged = false;
 };
@@ -41,6 +42,7 @@ struct PendingView {
   std::string kind = "None";
   int seat = -1;
   int spaceIndex = -1;
+  int otherSpaceIndex = -1;
   std::string cardText;
   int amount = 0;
   int creditorSeat = -1;

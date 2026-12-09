@@ -56,5 +56,8 @@ ActionArgs argsFromJson(const Json &args) {
   result.symbol = getString(args, "symbol");
   result.quantity = getInt(args, "quantity");
   result.spaceIndex = getInt(args, "spaceIndex", -1);
+  result.otherSpaceIndex = getInt(args, "otherSpaceIndex", -1);
+  result.targetSeat = getInt(args, "targetSeat", -1);
+  result.amount = getInt(args, "amount");
   return result;
 }

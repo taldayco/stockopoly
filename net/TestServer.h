@@ -14,4 +14,7 @@ public:
   bool testRoundLimitEndsGame();
   bool testHotSeatAndBots();
   bool testRulesThroughServer();
+  bool testAuctionAndTrade();
+  bool testSellProperty();
+  bool testCardText();
 };

@@ -2,8 +2,7 @@
 #include "player.h"
 
 class GUI;
-
-enum PendingDecision { PENDING_NONE = 0, PENDING_BUY };
+class Game;
 
 class Group { //Manages the players
 
@@ -19,18 +18,18 @@ public:
 		}
 		this->currentPlayer = 0;
 		this->extraTurns = 0;
-		this->pending = PENDING_NONE;
-		this->pendingSpot = -1;
-		this->rolled = false;
-		this->lastRollOne = 0;
-		this->lastRollTwo = 0;
+		this->pendingPlayer = -1;
 	}
 	void takeTurn(int rollOne, int rollTwo); //Automatically takes turn for current player, and moves to next. Dice input required
+	void normalTurn(int rollOne, int rollTwo); //Turn logic for a normal turn. Reduces spaghetti in the takeTurn logic. Called by takeTurn
+
+	void jailTurn(int rollOne, int rollTwo); //Turn logic for a player in jail. Reduces spaghetti in the takeTurn logic. Called by takeTurn
 
 	int isGameOver(); //Returns -1 if there is no winner, otherwise returns the index of the winning player.
 
-	bool buyProperty(propertyData& property); //Checks if current player can buy property. Returns false if they can't afford it.
-	void auctionProperty(propertyData& property); //Auction property for all players. NOT FINISHED!!!!!! NEED USER INTERACTION
+	bool buyProperty(propertyData& property, bool confirmed); //Checks if current player can buy property. If they can, asks for confirmation.
+	//Returns false if they don't buy it or can't afford, and returns true if bought.
+	void auctionProperty(propertyData& property); //Starts an auction for all players. Bids come in through auctionBid and auctionPullOut
 
 	void payRent(const propertyData& landedOn);//Pays rent to owner of property automatically.
 	void railRent(const propertyData& landedOn); //Pays rent to owner of railroad automatically.
@@ -43,30 +42,52 @@ public:
 	bool endTurn();
 	bool buyStock(const string& ticker, int quantity);
 	bool sellStock(const string& ticker, int quantity);
+	bool auctionBid(int player);
+	bool auctionPullOut(int player);
+	bool proposeTrade(int toPlayer, int giveSpot, int wantSpot, int cash);
+	bool acceptTrade(int player);
+	bool rejectTrade(int player);
+	bool sellProperty(int spotID);
 
 	int getCurrentPlayer() const;
 	int getPlayerCount() const;
 	const Player& getPlayer(int index) const;
 	const propertyData& getSpace(int spotID) const;
-	PendingDecision getPending() const;
-	int getPendingSpot() const;
 	bool hasRolled() const;
-	int getLastRollOne() const;
-	int getLastRollTwo() const;
+	bool isBusy() const;
 	bool isBankrupt(int index) const;
 
+	int pendingPlayer; //Index of player who is pending a purchase
+	propertyData pendingProperty;
+	bool purchasePending = false;
+	bool takeExtra = false;
+
+	bool auctionPending = false;
+	int auctionSpot = -1;
+	int auctionBidAmount = 0;
+	int auctionBidder = -1;
+	int auctionTurn = -1;
+
+	bool tradePending = false;
+	int tradeFrom = -1;
+	int tradeTo = -1;
+	int tradeGiveSpot = -1;
+	int tradeWantSpot = -1;
+	int tradeCash = 0;
+
+	int lastRollOne = 0;
+	int lastRollTwo = 0;
+	string lastCard;
 private:
-	void landOn(propertyData& landedOn, int rollOne, int rollTwo);
-	void advancePlayer();
+	void nextBidder();
+	void finishAuction();
+	bool ownsTradable(int player, int spotID) const;
 
 	vector<Player> players; //Vector of players in game
 	int currentPlayer; //Index of the current player in the vector
 	Spaces* spaces; //Pointer to spaces object. This is a pointer so it can be shared between classes without memory costs
 	Deck* gameDeck; //Pointer to deck object. This is a pointer so it can be shared between classes without memory costs
 	int extraTurns; //Tracks extra turns a player has taken-used for doubles in a row. If 3, go to jail.
-	PendingDecision pending;
-	int pendingSpot;
-	bool rolled;
-	int lastRollOne;
-	int lastRollTwo;
+	bool rolled = false;
+	vector<bool> inAuction;
 };

@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "../group.h"
 #include "LocalHub.h"
 #include "Protocol.h"
 #include "RulesGame.h"
@@ -192,6 +193,9 @@ bool TestServer::runAllTests() {
   allPassed = testRoundLimitEndsGame() && allPassed;
   allPassed = testHotSeatAndBots() && allPassed;
   allPassed = testRulesThroughServer() && allPassed;
+  allPassed = testAuctionAndTrade() && allPassed;
+  allPassed = testSellProperty() && allPassed;
+  allPassed = testCardText() && allPassed;
   return allPassed;
 }
 
@@ -550,4 +554,64 @@ bool TestServer::testRulesThroughServer() {
   a.drain();
   passed = passed && a.rejectReason() == "NOT_YOUR_TURN";
   return report("testRulesThroughServer", passed);
+}
+
+bool TestServer::testAuctionAndTrade() {
+  Spaces spaces;
+  Deck deck;
+  Group group(&spaces, &deck, 2);
+
+  bool passed = group.rollDice(1, 2) && group.purchasePending &&
+                group.pendingProperty.spotID == 3 && !group.endTurn();
+  passed = passed && group.declineBuy() && group.auctionPending &&
+           group.auctionSpot == 3 && group.auctionTurn == 1 &&
+           !group.auctionBid(0);
+  passed = passed && group.auctionBid(1) && group.auctionBid(0) &&
+           group.auctionBidAmount == 20 && group.auctionPullOut(1);
+  passed = passed && !group.auctionPending && group.getSpace(3).owner == 0 &&
+           group.getPlayer(0).money == 1480 && group.endTurn();
+
+  passed = passed && group.rollDice(2, 4) && group.confirmBuy() &&
+           group.getSpace(6).owner == 1 && group.endTurn();
+
+  passed = passed && !group.proposeTrade(1, 6, -1, 0) &&
+           !group.proposeTrade(1, -1, -1, 50) &&
+           group.proposeTrade(1, 3, 6, 100) && group.tradePending &&
+           !group.acceptTrade(0) && !group.rollDice(1, 1);
+  int moneyBefore = group.getPlayer(1).money;
+  passed = passed && group.acceptTrade(1) && !group.tradePending &&
+           group.getSpace(3).owner == 1 && group.getSpace(6).owner == 0 &&
+           group.getPlayer(0).money == 1380 &&
+           group.getPlayer(1).money == moneyBefore + 100;
+
+  passed = passed && group.proposeTrade(1, 6, -1, -50) &&
+           group.rejectTrade(1) && group.getSpace(6).owner == 0;
+  return report("testAuctionAndTrade", passed);
+}
+
+bool TestServer::testSellProperty() {
+  Spaces spaces;
+  Deck deck;
+  Group group(&spaces, &deck, 2);
+
+  bool passed = group.rollDice(1, 2) && group.confirmBuy() &&
+                !group.sellProperty(6) && !group.sellProperty(-1);
+  int cashBefore = group.getPlayer(0).money;
+  passed =
+      passed && group.sellProperty(3) && group.getSpace(3).owner == -1 &&
+      group.getPlayer(0).money == cashBefore + group.getSpace(3).cost / 2 &&
+      !group.sellProperty(3);
+  return report("testSellProperty", passed);
+}
+
+bool TestServer::testCardText() {
+  Spaces spaces;
+  Deck deck;
+  Group group(&spaces, &deck, 2);
+
+  bool passed = group.lastCard.empty() && group.rollDice(1, 1) &&
+                group.lastCard.find("Community Chest: ") == 0 &&
+                group.lastCard.size() > 17;
+  passed = passed && group.rollDice(1, 2) && group.lastCard.empty();
+  return report("testCardText", passed);
 }

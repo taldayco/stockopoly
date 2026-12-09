@@ -8,7 +8,7 @@
 // and leaves the connecting to main
 class MenuScreen {
 public:
-  enum Choice { NONE, CREATE, JOIN };
+  enum Choice { NONE, CREATE, JOIN, DEBUG };
 
   MenuScreen(sf::RenderWindow &newWindow, const sf::Font &newFont);
 
@@ -36,6 +36,7 @@ private:
   Button joinButton;
   Button connectButton;
   Button backButton;
+  Button debugButton;
 
   bool joining;
   Field active;

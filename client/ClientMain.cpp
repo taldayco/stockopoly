@@ -6,6 +6,7 @@
 
 #include "../net/ClientSession.h"
 #include "../net/MoneyRng.h"
+#include "../net/OfflineHost.h"
 #include "../net/RulesGame.h"
 #include "../net/Server.h"
 #include "../net/SfmlTransport.h"
@@ -14,11 +15,26 @@
 
 const unsigned short GAME_PORT = 7777;
 const std::string LOCAL_HOST = "127.0.0.1";
+const float VIEW_WIDTH = 1200.f;
+const float VIEW_HEIGHT = 900.f;
 
 static long long nowMs() {
   using namespace std::chrono;
   return duration_cast<milliseconds>(steady_clock::now().time_since_epoch())
       .count();
+}
+
+static void fitView(sf::RenderWindow &window) {
+  sf::Vector2f size(window.getSize());
+  float ratio = (size.x / size.y) / (VIEW_WIDTH / VIEW_HEIGHT);
+  sf::View view(sf::FloatRect({0.f, 0.f}, {VIEW_WIDTH, VIEW_HEIGHT}));
+  if (ratio > 1.f) {
+    view.setViewport(
+        sf::FloatRect({(1.f - 1.f / ratio) / 2.f, 0.f}, {1.f / ratio, 1.f}));
+  } else {
+    view.setViewport(sf::FloatRect({0.f, (1.f - ratio) / 2.f}, {1.f, ratio}));
+  }
+  window.setView(view);
 }
 
 int main() {
@@ -35,6 +51,7 @@ int main() {
   // creating a room means this program hosts: the server runs right here and
   // is stepped once per frame next to the host's own client
   std::unique_ptr<Server> pServer;
+  std::unique_ptr<OfflineHost> pOffline;
   std::unique_ptr<ClientSession> pSession;
   std::unique_ptr<GameScreen> pGame;
 
@@ -47,9 +64,13 @@ int main() {
       }
     }
 
+    fitView(window);
     window.clear(sf::Color(204, 255, 204));
     if (pServer != nullptr) {
       pServer->step(nowMs());
+    }
+    if (pOffline != nullptr) {
+      pOffline->step(nowMs());
     }
 
     if (pGame != nullptr) {
@@ -60,6 +81,16 @@ int main() {
       std::string host = menu.getHost();
       std::string code = menu.getCode();
 
+      if (choice == MenuScreen::DEBUG) {
+        std::string name = menu.getName().empty() ? "Player 1" : menu.getName();
+        pOffline =
+            std::make_unique<OfflineHost>(std::make_unique<RulesGameFactory>(),
+                                          std::make_unique<MoneyRng>(), name);
+        pGame =
+            std::make_unique<GameScreen>(window, font, pOffline->getSession(),
+                                         pOffline->getRoomCode(), name, true);
+        choice = MenuScreen::NONE;
+      }
       if (choice == MenuScreen::CREATE) {
         std::unique_ptr<SfmlServerTransport> pListener =
             std::make_unique<SfmlServerTransport>(GAME_PORT);
