@@ -1,10 +1,12 @@
 # stockopoly
 
 A classic monopoly game with a stock market!
+Made by Thomas Alday, Aaron Nelson, Patricia Gomez, and Mohammad Aldousari
 
 You will need CMake 3.23 or newer and a C++ compiler. On windows, install Visual Studio with the C++ workload. On linux you also need the X11, OpenGL, FreeType and udev development packages.
 
 The first build needs internet because CMake downloads SFML and a JSON library.
+
 
 For linux run:
 

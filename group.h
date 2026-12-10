@@ -3,11 +3,13 @@
 
 class GUI;
 class Game;
+class LogicTests; //Forward declarations
 
 class Group { //Manages the players
 
 friend class GUI;
 friend class Game;
+friend class LogicTests;
 
 public:
 	Group(Spaces* spacePtr, Deck* deckPtr, int numPlayers = 2) {
