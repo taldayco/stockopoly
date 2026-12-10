@@ -25,6 +25,7 @@ public:
   std::vector<GameEvent> takeEvents() override;
 
 private:
+  ActionResult changeProperty(int seat, const std::string &action, int spot);
   ActionResult roll(int seat);
   void recordPrices();
   void emit(const GameEvent &event);
@@ -34,6 +35,7 @@ private:
   std::unique_ptr<Deck> pDeck;
   std::unique_ptr<Group> pGroup;
   int burstTicks;
+  int winnerSeat;
   std::map<std::string, std::vector<int>> priceHistory;
   std::vector<GameEvent> events;
 };

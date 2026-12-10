@@ -31,6 +31,8 @@ public:
 	//Returns false if they don't buy it or can't afford, and returns true if bought.
 	void auctionProperty(propertyData& property); //Starts an auction for all players. Bids come in through auctionBid and auctionPullOut
 
+	bool buildHouse(int spotID); //Builds a house on the property if possible. Returns true if successful
+
 	void payRent(const propertyData& landedOn);//Pays rent to owner of property automatically.
 	void railRent(const propertyData& landedOn); //Pays rent to owner of railroad automatically.
 	void utilityRent(const propertyData& landedOn, int rollOne, int rollTwo); //Pays rent to owner of utility automatically. Rent is based on dice roll and number of utilities owned.
@@ -47,7 +49,9 @@ public:
 	bool proposeTrade(int toPlayer, int giveSpot, int wantSpot, int cash);
 	bool acceptTrade(int player);
 	bool rejectTrade(int player);
-	bool sellProperty(int spotID);
+	bool sellHouse(int spotID);
+	bool mortgageProperty(int spotID);
+	bool unmortgageProperty(int spotID);
 
 	int getCurrentPlayer() const;
 	int getPlayerCount() const;
@@ -82,6 +86,10 @@ private:
 	void nextBidder();
 	void finishAuction();
 	bool ownsTradable(int player, int spotID) const;
+	bool ownsSpot(int spotID) const;
+	bool colorHasHouses(const string& color) const;
+	bool colorHasMortgage(const string& color) const;
+	bool isEvenBuild(const propertyData& changed, int change) const;
 
 	vector<Player> players; //Vector of players in game
 	int currentPlayer; //Index of the current player in the vector

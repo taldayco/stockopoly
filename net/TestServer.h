@@ -15,6 +15,9 @@ public:
   bool testHotSeatAndBots();
   bool testRulesThroughServer();
   bool testAuctionAndTrade();
-  bool testSellProperty();
+  bool testMortgage();
+  bool testRentAndHouses();
+  bool testRailAndUtilityRent();
+  bool testThreeDoublesGoToJail();
   bool testCardText();
 };

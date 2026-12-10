@@ -59,8 +59,10 @@ static PlayerView playerFromJson(const Json &json) {
 
 static Json squareToJson(const SquareView &square) {
   Json json;
+  json["name"] = square.name;
   json["ownerSeat"] = square.ownerSeat;
   json["price"] = square.price;
+  json["buildCost"] = square.buildCost;
   json["houses"] = square.houses;
   json["mortgaged"] = square.mortgaged;
   return json;
@@ -69,7 +71,9 @@ static Json squareToJson(const SquareView &square) {
 static SquareView squareFromJson(const Json &json) {
   SquareView square;
   square.ownerSeat = getInt(json, "ownerSeat", -1);
+  square.name = getString(json, "name");
   square.price = getInt(json, "price");
+  square.buildCost = getInt(json, "buildCost");
   square.houses = getInt(json, "houses");
   square.mortgaged = getBool(json, "mortgaged");
   return square;
@@ -133,6 +137,7 @@ Json viewToJson(const GameView &view) {
   json["seed"] = view.seed;
   json["roundLimit"] = view.roundLimit;
   json["d1"] = view.d1;
+  json["winnerSeat"] = view.winnerSeat;
   json["d2"] = view.d2;
   json["pending"] = pendingToJson(view.pending);
   json["players"] = Json::array();
@@ -155,6 +160,7 @@ GameView viewFromJson(const Json &json) {
   view.phase = getString(json, "phase");
   view.round = getInt(json, "round");
   view.currentSeat = getInt(json, "currentSeat");
+  view.winnerSeat = getInt(json, "winnerSeat", -1);
   if (json.is_object() && json.contains("seed") &&
       json["seed"].is_number_unsigned()) {
     view.seed = json["seed"].get<unsigned>();

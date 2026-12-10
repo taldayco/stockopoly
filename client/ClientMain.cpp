@@ -26,6 +26,9 @@ static long long nowMs() {
 
 static void fitView(sf::RenderWindow &window) {
   sf::Vector2f size(window.getSize());
+  if (size.x == 0.f || size.y == 0.f) {
+    return;
+  }
   float ratio = (size.x / size.y) / (VIEW_WIDTH / VIEW_HEIGHT);
   sf::View view(sf::FloatRect({0.f, 0.f}, {VIEW_WIDTH, VIEW_HEIGHT}));
   if (ratio > 1.f) {
@@ -49,7 +52,7 @@ int main() {
   MenuScreen menu(window, font);
 
   // creating a room means this program hosts: the server runs right here and
-  // is stepped once per frame next to the host's own client
+  // is stepped once per frame next to the host's client
   std::unique_ptr<Server> pServer;
   std::unique_ptr<OfflineHost> pOffline;
   std::unique_ptr<ClientSession> pSession;

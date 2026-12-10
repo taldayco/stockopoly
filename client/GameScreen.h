@@ -33,6 +33,7 @@ private:
   void drawOverlay(const std::string &title);
   void drawMarket();
   void drawProperties();
+  void drawWinner();
   void drawAuction();
   void drawTradeMenu();
   void drawTradeOffer();
@@ -82,7 +83,10 @@ private:
   Button cancelButton;
   Button acceptButton;
   Button rejectButton;
-  std::vector<Button> sellButtons;
+  Button mortgageButton;
+  Button unmortgageButton;
+  Button buildButton;
+  Button sellHouseButton;
 
   StockChart chart;
   bool debug;
@@ -96,6 +100,7 @@ private:
   bool started;
   bool mouseWasDown;
   int stockIndex;
+  int propertyIndex;
   Screen screen;
   int tradePartner;
   int tradeWant;

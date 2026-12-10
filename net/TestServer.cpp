@@ -194,7 +194,10 @@ bool TestServer::runAllTests() {
   allPassed = testHotSeatAndBots() && allPassed;
   allPassed = testRulesThroughServer() && allPassed;
   allPassed = testAuctionAndTrade() && allPassed;
-  allPassed = testSellProperty() && allPassed;
+  allPassed = testMortgage() && allPassed;
+  allPassed = testRentAndHouses() && allPassed;
+  allPassed = testRailAndUtilityRent() && allPassed;
+  allPassed = testThreeDoublesGoToJail() && allPassed;
   allPassed = testCardText() && allPassed;
   return allPassed;
 }
@@ -589,19 +592,118 @@ bool TestServer::testAuctionAndTrade() {
   return report("testAuctionAndTrade", passed);
 }
 
-bool TestServer::testSellProperty() {
+bool TestServer::testMortgage() {
+  Spaces spaces;
+  Deck deck;
+  Group group(&spaces, &deck, 2);
+  int value = group.getSpace(3).cost / 2;
+
+  bool passed = group.rollDice(1, 2) && group.confirmBuy() &&
+                !group.mortgageProperty(6) && !group.unmortgageProperty(3);
+  int cashBefore = group.getPlayer(0).money;
+  passed = passed && group.mortgageProperty(3) &&
+           group.getSpace(3).isMortgaged && group.getSpace(3).owner == 0 &&
+           group.getPlayer(0).money == cashBefore + value &&
+           !group.mortgageProperty(3) && !group.buildHouse(3) &&
+           group.endTurn();
+
+  cashBefore = group.getPlayer(0).money;
+  passed = passed && group.rollDice(1, 2) && group.getPlayer(1).money == 1500 &&
+           group.getPlayer(0).money == cashBefore && group.endTurn();
+
+  passed = passed && group.unmortgageProperty(3) &&
+           !group.getSpace(3).isMortgaged &&
+           group.getPlayer(0).money == cashBefore - value;
+
+  passed = passed && group.mortgageProperty(3) &&
+           group.proposeTrade(1, 3, -1, 0) && group.acceptTrade(1) &&
+           group.getSpace(3).owner == 1 && group.getSpace(3).isMortgaged;
+  return report("testMortgage", passed);
+}
+
+bool TestServer::testRentAndHouses() {
   Spaces spaces;
   Deck deck;
   Group group(&spaces, &deck, 2);
 
-  bool passed = group.rollDice(1, 2) && group.confirmBuy() &&
-                !group.sellProperty(6) && !group.sellProperty(-1);
-  int cashBefore = group.getPlayer(0).money;
+  bool passed = group.rollDice(6, 5) && group.confirmBuy() && group.endTurn();
+  int ownerBefore = group.getPlayer(0).money;
   passed =
-      passed && group.sellProperty(3) && group.getSpace(3).owner == -1 &&
-      group.getPlayer(0).money == cashBefore + group.getSpace(3).cost / 2 &&
-      !group.sellProperty(3);
-  return report("testSellProperty", passed);
+      passed && group.rollDice(6, 5) &&
+      group.getPlayer(1).money == 1500 - group.getSpace(11).baseRent &&
+      group.getPlayer(0).money == ownerBefore + group.getSpace(11).baseRent &&
+      group.endTurn();
+  for (int i = 0; i < 4; i++) {
+    passed = passed && group.rollDice(6, 5) && group.endTurn();
+  }
+
+  passed = passed && group.rollDice(1, 3) && group.confirmBuy() &&
+           !group.buildHouse(37) && group.endTurn();
+  int renterBefore = group.getPlayer(1).money;
+  passed =
+      passed && group.rollDice(1, 3) &&
+      group.getPlayer(1).money == renterBefore - group.getSpace(37).baseRent &&
+      group.endTurn();
+
+  passed = passed && group.rollDice(1, 1) && group.confirmBuy();
+  ownerBefore = group.getPlayer(0).money;
+  passed =
+      passed && group.buildHouse(37) && group.getSpace(37).timesBuilt == 1 &&
+      group.getPlayer(0).money == ownerBefore - group.getSpace(37).buildCost &&
+      !group.mortgageProperty(37) && !group.buildHouse(37) &&
+      !group.mortgageProperty(39) && !group.proposeTrade(1, 39, -1, 0) &&
+      group.rollDice(1, 2) && group.endTurn();
+
+  renterBefore = group.getPlayer(1).money;
+  passed = passed && group.rollDice(1, 1) &&
+           group.getPlayer(1).money ==
+               renterBefore - group.getSpace(39).baseRent * 2;
+  renterBefore = group.getPlayer(1).money;
+  group.payRent(group.getSpace(37));
+  passed = passed &&
+           group.getPlayer(1).money ==
+               renterBefore - group.getSpace(37).rentW1House &&
+           group.rollDice(1, 2) && group.endTurn();
+
+  ownerBefore = group.getPlayer(0).money;
+  passed = passed && group.sellHouse(37) &&
+           group.getSpace(37).timesBuilt == 0 &&
+           group.getPlayer(0).money ==
+               ownerBefore + group.getSpace(37).buildCost / 2 &&
+           !group.sellHouse(37);
+  passed = passed && group.mortgageProperty(39) && !group.buildHouse(37);
+  return report("testRentAndHouses", passed);
+}
+
+bool TestServer::testRailAndUtilityRent() {
+  Spaces spaces;
+  Deck deck;
+  Group group(&spaces, &deck, 2);
+
+  bool passed = group.rollDice(1, 4) && group.confirmBuy() && group.endTurn();
+  passed = passed && group.rollDice(1, 4) && group.getPlayer(1).money == 1475 &&
+           group.endTurn();
+  passed =
+      passed && group.rollDice(3, 4) && group.confirmBuy() && group.endTurn();
+  int ownerBefore = group.getPlayer(0).money;
+  passed = passed && group.rollDice(3, 4) &&
+           group.getPlayer(1).money == 1475 - 4 * 7 &&
+           group.getPlayer(0).money == ownerBefore + 4 * 7;
+  return report("testRailAndUtilityRent", passed);
+}
+
+bool TestServer::testThreeDoublesGoToJail() {
+  Spaces spaces;
+  Deck deck;
+  Group group(&spaces, &deck, 2);
+
+  bool passed = group.rollDice(1, 1) && group.rollDice(1, 1) &&
+                group.getPlayer(0).space == 4 && !group.endTurn();
+  passed = passed && group.rollDice(1, 1) && group.getPlayer(0).space == 10 &&
+           group.getPlayer(0).inJail == 3 && !group.purchasePending &&
+           !group.rollDice(1, 2) && group.endTurn() &&
+           group.getCurrentPlayer() == 1;
+  return report("testThreeDoublesGoToJail", passed);
 }
 
 bool TestServer::testCardText() {

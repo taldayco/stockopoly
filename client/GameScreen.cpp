@@ -8,49 +8,11 @@ const int PROPERTY_ROWS = 14;
 const float OVERLAY_X = 216.f;
 const int BID_STEP = 10;
 const sf::Color PANEL_COLOR(255, 250, 235);
+const sf::Color ROW_COLOR(245, 238, 220);
+const sf::Color SELECTED_COLOR(215, 232, 205);
 const sf::Color BOARD_PANEL_COLOR(255, 255, 255, 225);
 const sf::Color OUTLINE_COLOR(153, 51, 0);
 const sf::Color HEADING_COLOR(190, 30, 60);
-const std::string SPOT_NAMES[SQUARE_COUNT] = {"GO",
-                                              "Mediterranean Ave",
-                                              "Community Chest",
-                                              "Baltic Ave",
-                                              "Income Tax",
-                                              "Reading Railroad",
-                                              "Oriental Ave",
-                                              "Chance",
-                                              "Vermont Ave",
-                                              "Connecticut Ave",
-                                              "Jail",
-                                              "St. Charles Place",
-                                              "Electric Company",
-                                              "States Ave",
-                                              "Virginia Ave",
-                                              "Pennsylvania Railroad",
-                                              "St. James Place",
-                                              "Community Chest",
-                                              "Tennessee Ave",
-                                              "New York Ave",
-                                              "Free Parking",
-                                              "Kentucky Ave",
-                                              "Chance",
-                                              "Indiana Ave",
-                                              "Illinois Ave",
-                                              "B&O Railroad",
-                                              "Atlantic Ave",
-                                              "Ventnor Ave",
-                                              "Water Works",
-                                              "Marvin Gardens",
-                                              "Go to Jail",
-                                              "Pacific Ave",
-                                              "N. Carolina Ave",
-                                              "Community Chest",
-                                              "Pennsylvania Ave",
-                                              "Short Line Railroad",
-                                              "Chance",
-                                              "Park Place",
-                                              "Luxury Tax",
-                                              "Boardwalk"};
 const sf::Color PLAYER_COLORS[4] = {sf::Color::Red, sf::Color::Blue,
                                     sf::Color(0, 140, 0),
                                     sf::Color(200, 120, 0)};
@@ -84,17 +46,16 @@ GameScreen::GameScreen(sf::RenderWindow &newWindow, const sf::Font &newFont,
       cancelButton(newFont, "Cancel", 32, {610.f, BUTTON_Y}),
       acceptButton(newFont, "Accept", 32, {430.f, BUTTON_Y}),
       rejectButton(newFont, "Reject", 32, {610.f, BUTTON_Y}),
+      mortgageButton(newFont, "Mortgage", 30, {300.f, 800.f}),
+      unmortgageButton(newFont, "Unmortgage", 30, {300.f, 800.f}),
+      buildButton(newFont, "Build House", 30, {560.f, 800.f}),
+      sellHouseButton(newFont, "Sell House", 30, {820.f, 800.f}),
       chart(newWindow, newFont), debug(newDebug), debugStarted(false),
       hasBoardTexture(false), started(false), mouseWasDown(false),
-      stockIndex(0), screen(BOARD), tradePartner(-1), tradeWant(-1),
-      tradeCash(0), status("Connecting...") {
+      stockIndex(0), propertyIndex(-1), screen(BOARD), tradePartner(-1),
+      tradeWant(-1), tradeCash(0), status("Connecting...") {
   hasBoardTexture = boardTexture.loadFromFile("StockopolyBG.png");
   locations();
-  for (int row = 0; row < PROPERTY_ROWS * 2; row++) {
-    float x = row < PROPERTY_ROWS ? 540.f : 940.f;
-    sellButtons.push_back(
-        Button(newFont, "Sell", 22, {x, 162.f + (row % PROPERTY_ROWS) * 48.f}));
-  }
 }
 
 void GameScreen::locations() {
@@ -158,10 +119,12 @@ void GameScreen::draw() {
     drawInfo();
     bool interrupted =
         view.pending.kind == "Auction" || view.pending.kind == "Trade";
-    if (interrupted) {
+    if (interrupted || view.winnerSeat != -1) {
       screen = BOARD;
     }
-    if (screen == MENU) {
+    if (view.winnerSeat != -1) {
+      drawWinner();
+    } else if (screen == MENU) {
       drawMenu();
     } else if (screen == MARKET) {
       drawMarket();
@@ -176,7 +139,7 @@ void GameScreen::draw() {
     } else {
       drawGameButtons();
     }
-    if (screen == BOARD) {
+    if (screen == BOARD && view.winnerSeat == -1) {
       drawText(status, 470.f, 692.f, 20);
     }
   } else {
@@ -231,14 +194,27 @@ void GameScreen::drawBoard() {
     int owner = spot < static_cast<int>(view.squares.size())
                     ? view.squares[spot].ownerSeat
                     : -1;
-    if (owner >= 0) {
-      sf::RectangleShape marker({40.f, 8.f});
-      marker.setOrigin({20.f, 4.f});
-      marker.setPosition(spots[spot] + sf::Vector2f(0.f, 24.f));
-      marker.setFillColor(PLAYER_COLORS[owner % 4]);
-      marker.setOutlineThickness(1.f);
-      marker.setOutlineColor(sf::Color::Black);
-      window.draw(marker);
+    if (owner < 0) {
+      continue;
+    }
+    const SquareView &square = view.squares[spot];
+    sf::RectangleShape marker({40.f, 8.f});
+    marker.setOrigin({20.f, 4.f});
+    marker.setPosition(spots[spot] + sf::Vector2f(0.f, 24.f));
+    marker.setFillColor(square.mortgaged ? sf::Color::White
+                                         : PLAYER_COLORS[owner % 4]);
+    marker.setOutlineThickness(2.f);
+    marker.setOutlineColor(PLAYER_COLORS[owner % 4]);
+    window.draw(marker);
+    for (int house = 0; house < square.houses; house++) {
+      sf::RectangleShape houseSprite({10.f, 10.f});
+      houseSprite.setFillColor(square.houses == 5 ? sf::Color::Red
+                                                  : sf::Color::Green);
+      houseSprite.setOutlineThickness(1.f);
+      houseSprite.setOutlineColor(sf::Color::Black);
+      houseSprite.setPosition(spots[spot] +
+                              sf::Vector2f(house * 12.f - 28.f, -26.f));
+      window.draw(houseSprite);
     }
   }
 }
@@ -306,7 +282,8 @@ void GameScreen::drawPlayerPanel(const PlayerView &player) {
   }
   for (int spot = 0; spot < static_cast<int>(view.squares.size()); spot++) {
     if (view.squares[spot].ownerSeat == player.seat && line < bottom) {
-      drawText(spotName(spot), x, line, 16);
+      drawText(spotName(spot) + (view.squares[spot].mortgaged ? " (M)" : ""), x,
+               line, 16);
       line += 19.f;
     }
   }
@@ -390,8 +367,7 @@ void GameScreen::drawMarket() {
     }
     sf::RectangleShape line(row.size);
     line.setPosition(row.position);
-    line.setFillColor(i == stockIndex ? sf::Color(215, 232, 205)
-                                      : sf::Color(245, 238, 220));
+    line.setFillColor(i == stockIndex ? SELECTED_COLOR : ROW_COLOR);
     window.draw(line);
 
     int count = static_cast<int>(stock.history.size());
@@ -436,20 +412,69 @@ void GameScreen::drawProperties() {
     if (square.ownerSeat != seat || row >= PROPERTY_ROWS * 2) {
       continue;
     }
-    float x = row < PROPERTY_ROWS ? OVERLAY_X : 616.f;
-    float y = 150.f + (row % PROPERTY_ROWS) * 48.f;
-    drawText(spotName(spot), x, y, 20);
-    drawText("$" + std::to_string(square.price / 2), x + 220.f, y, 20);
-    if (isMyTurn() && square.houses == 0 && clicked(sellButtons[row])) {
-      Json args;
-      args["spaceIndex"] = spot;
-      send("sellProperty", args);
+    sf::FloatRect area({row < PROPERTY_ROWS ? OVERLAY_X : 606.f,
+                        146.f + (row % PROPERTY_ROWS) * 40.f},
+                       {380.f, 36.f});
+    if (clickedArea(area) || propertyIndex == -1) {
+      propertyIndex = spot;
     }
+    sf::RectangleShape line(area.size);
+    line.setPosition(area.position);
+    line.setFillColor(spot == propertyIndex ? SELECTED_COLOR : ROW_COLOR);
+    window.draw(line);
+    std::string state;
+    if (square.mortgaged) {
+      state = "mortgaged";
+    } else if (square.houses == 5) {
+      state = "hotel";
+    } else if (square.houses > 0) {
+      state = std::to_string(square.houses) + " houses";
+    }
+    drawText(square.name, area.position.x + 8.f, area.position.y + 6.f, 20);
+    drawText(state, area.position.x + 270.f, area.position.y + 6.f, 20);
     row++;
   }
   if (row == 0) {
     drawText("You don't own any properties yet.", 420.f, 400.f, 26);
+    return;
   }
+  if (propertyIndex < 0 || view.squares[propertyIndex].ownerSeat != seat) {
+    propertyIndex = -1;
+    return;
+  }
+
+  const SquareView &selected = view.squares[propertyIndex];
+  std::string costs = "Mortgage $" + std::to_string(selected.price / 2);
+  if (selected.buildCost > 0) {
+    costs += "   House $" + std::to_string(selected.buildCost);
+  }
+  drawText(selected.name + "   " + costs, OVERLAY_X, 730.f, 24);
+  if (!isMyTurn()) {
+    return;
+  }
+  Json args;
+  args["spaceIndex"] = propertyIndex;
+  if (selected.mortgaged) {
+    if (clicked(unmortgageButton)) {
+      send("unmortgageProperty", args);
+    }
+    return;
+  }
+  if (selected.houses == 0 && clicked(mortgageButton)) {
+    send("mortgageProperty", args);
+  }
+  if (selected.buildCost > 0 && selected.houses < 5 && clicked(buildButton)) {
+    send("buildHouse", args);
+  }
+  if (selected.houses > 0 && clicked(sellHouseButton)) {
+    send("sellHouse", args);
+  }
+}
+
+void GameScreen::drawWinner() {
+  drawPanel(sf::FloatRect({360.f, 340.f}, {480.f, 220.f}), PANEL_COLOR);
+  drawText("Game over", 500.f, 360.f, 48);
+  drawText(playerName(view.winnerSeat) + " wins!", 440.f, 450.f, 40);
 }
 
 void GameScreen::drawGameButtons() {
@@ -466,10 +491,6 @@ void GameScreen::drawGameButtons() {
   if (clicked(menuButton)) {
     screen = MENU;
   }
-  if (view.phase == "GameOver") {
-    drawText("Game over", TEXT_X, 650.f, 40);
-    return;
-  }
   if (view.pending.kind == "MarketOpenBurst") {
     drawText("Market open! " + std::to_string(view.pending.ticksRemaining) +
                  " ticks left",
@@ -478,6 +499,10 @@ void GameScreen::drawGameButtons() {
     drawText(playerName(view.pending.seat) + ": buy " +
                  spotName(view.pending.spaceIndex) + " for $" +
                  std::to_string(view.pending.amount) + "?",
+             TEXT_X, 650.f, 26);
+  } else if (view.currentSeat < static_cast<int>(view.players.size()) &&
+             view.players[view.currentSeat].cash < 0) {
+    drawText(playerName(view.currentSeat) + " is in debt: raise cash or lose",
              TEXT_X, 650.f, 26);
   } else {
     drawText(playerName(view.currentSeat) + "'s turn", TEXT_X, 650.f, 26);
@@ -679,7 +704,10 @@ std::string GameScreen::playerName(int seat) const {
 }
 
 std::string GameScreen::spotName(int spot) const {
-  return spot < 0 || spot >= SQUARE_COUNT ? "nothing" : SPOT_NAMES[spot];
+  if (spot < 0 || spot >= static_cast<int>(view.squares.size())) {
+    return "nothing";
+  }
+  return view.squares[spot].name;
 }
 
 int GameScreen::nextOwned(int seat, int after) const {

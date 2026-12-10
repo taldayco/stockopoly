@@ -23,6 +23,12 @@ void Group::takeTurn(int rollOne, int rollTwo) {
 }
 
 void Group::normalTurn(int rollOne, int rollTwo) {
+	if (rollOne == rollTwo && extraTurns == 2 && this->players.at(this->currentPlayer).getsExtraTurn == true) {
+		//Third doubles in a row-go to jail without moving
+		this->players.at(this->currentPlayer).space = 10;
+		this->players.at(this->currentPlayer).inJail = 3;
+		return;
+	}
 	int prevSpace = this->players.at(this->currentPlayer).space;
 	this->players.at(this->currentPlayer).space += rollOne + rollTwo;
 	propertyData landedOn = this->spaces->getPropertyData((this->players.at(this->currentPlayer).space) % 40);
@@ -59,6 +65,9 @@ void Group::normalTurn(int rollOne, int rollTwo) {
 		else if (landedOn.owner == this->currentPlayer) {
 			//Own property-nothing happens
 		}
+		else if (landedOn.isMortgaged) {
+			//Mortgaged-no rent
+		}
 		else if (landedOn.type == 6) {
 			//Utility
 			utilityRent(landedOn, rollOne, rollTwo);
@@ -87,11 +96,6 @@ void Group::normalTurn(int rollOne, int rollTwo) {
 	if ((rollOne == rollTwo) && this->players.at(this->currentPlayer).getsExtraTurn == true) { //Added check for jail status to prevent moving after being sent to jail
 		//Extra turn
 		extraTurns++;
-		if (extraTurns >= 3) {
-			this->players.at(this->currentPlayer).space = 10;
-			this->players.at(this->currentPlayer).inJail = 3;
-			return;
-		}
 		this->takeExtra = true; //Extra turn is already automatically taken through GUI loop-can remove later maybe
 		return;
 	}
@@ -150,7 +154,7 @@ bool Group::declineBuy() {
 
 bool Group::payJail() {
 	Player& current = this->players.at(this->currentPlayer);
-	if (current.inJail == -1 || this->rolled || this->isBusy()) {
+	if (current.inJail == -1 || this->rolled || this->isBusy() || current.money < 50) {
 		return false;
 	}
 	current.money -= 50;
@@ -264,7 +268,7 @@ bool Group::ownsTradable(int player, int spotID) const {
 		return false;
 	}
 	const propertyData& property = this->spaces->getPropertyData(spotID);
-	return property.owner == player && property.timesBuilt == 0;
+	return property.owner == player && !this->colorHasHouses(property.color);
 }
 
 bool Group::proposeTrade(int toPlayer, int giveSpot, int wantSpot, int cash) {
@@ -280,7 +284,7 @@ bool Group::proposeTrade(int toPlayer, int giveSpot, int wantSpot, int cash) {
 	if (!this->ownsTradable(this->currentPlayer, giveSpot) || !this->ownsTradable(toPlayer, wantSpot)) {
 		return false;
 	}
-	if (cash > this->players.at(this->currentPlayer).money || -cash > this->players.at(toPlayer).money) {
+	if ((cash > 0 && cash > this->players.at(this->currentPlayer).money) || (cash < 0 && -cash > this->players.at(toPlayer).money)) {
 		return false;
 	}
 	this->tradePending = true;
@@ -322,14 +326,108 @@ bool Group::rejectTrade(int player) {
 	return true;
 }
 
-bool Group::sellProperty(int spotID) {
-	if (this->isBusy() || spotID == -1 || !this->ownsTradable(this->currentPlayer, spotID)) {
+bool Group::ownsSpot(int spotID) const {
+	if (this->isBusy() || spotID < 0 || spotID >= 40) {
+		return false;
+	}
+	return this->spaces->getPropertyData(spotID).owner == this->currentPlayer;
+}
+
+bool Group::colorHasHouses(const string& color) const {
+	for (int i = 0; i < 40; i++) {
+		const propertyData& property = this->spaces->getPropertyData(i);
+		if (property.type == 5 && property.color == color && property.timesBuilt > 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
+bool Group::colorHasMortgage(const string& color) const {
+	for (int i = 0; i < 40; i++) {
+		const propertyData& property = this->spaces->getPropertyData(i);
+		if (property.type == 5 && property.color == color && property.isMortgaged) {
+			return true;
+		}
+	}
+	return false;
+}
+
+bool Group::isEvenBuild(const propertyData& changed, int change) const {
+	int lowest = 5;
+	int highest = 0;
+	for (int i = 0; i < 40; i++) {
+		const propertyData& property = this->spaces->getPropertyData(i);
+		if (property.type != 5 || property.color != changed.color) {
+			continue;
+		}
+		int houses = property.timesBuilt;
+		if (property.spotID == changed.spotID) {
+			houses += change;
+		}
+		lowest = houses < lowest ? houses : lowest;
+		highest = houses > highest ? houses : highest;
+	}
+	return highest - lowest <= 1;
+}
+
+bool Group::buildHouse(int spotID) {
+	if (!this->ownsSpot(spotID)) {
 		return false;
 	}
 	propertyData& property = this->spaces->getPropertyData(spotID);
 	Player& current = this->players.at(this->currentPlayer);
-	current.removeProperty(property);
-	current.money += property.cost / 2;
+	if (property.type != 5 || property.timesBuilt >= 5) {
+		return false;
+	}
+	if (this->colorHasMortgage(property.color) || !this->isEvenBuild(property, 1)) {
+		return false;
+	}
+	if (!current.isMonopoly(property.color) || current.money < property.buildCost) {
+		return false;
+	}
+	current.money -= property.buildCost;
+	property.timesBuilt++;
+	return true;
+}
+
+bool Group::sellHouse(int spotID) {
+	if (!this->ownsSpot(spotID)) {
+		return false;
+	}
+	propertyData& property = this->spaces->getPropertyData(spotID);
+	if (property.timesBuilt == 0 || !this->isEvenBuild(property, -1)) {
+		return false;
+	}
+	property.timesBuilt--;
+	this->players.at(this->currentPlayer).money += property.buildCost / 2;
+	return true;
+}
+
+bool Group::mortgageProperty(int spotID) {
+	if (!this->ownsSpot(spotID)) {
+		return false;
+	}
+	propertyData& property = this->spaces->getPropertyData(spotID);
+	if (property.isMortgaged || this->colorHasHouses(property.color)) {
+		return false;
+	}
+	property.isMortgaged = true;
+	this->players.at(this->currentPlayer).money += property.cost / 2;
+	return true;
+}
+
+bool Group::unmortgageProperty(int spotID) {
+	if (!this->ownsSpot(spotID)) {
+		return false;
+	}
+	propertyData& property = this->spaces->getPropertyData(spotID);
+	Player& current = this->players.at(this->currentPlayer);
+	if (!property.isMortgaged || current.money < property.cost / 2) {
+		return false;
+	}
+	property.isMortgaged = false;
+	current.money -= property.cost / 2;
 	return true;
 }
 
@@ -383,7 +481,7 @@ void Group::payRent(const propertyData& landedOn) {
 	int rentOwed = 0;
 	if (landedOn.timesBuilt == 0) {
 		rentOwed = landedOn.baseRent;
-		if (this->players.at(landedOn.owner).isMonopoly(landedOn.color) == true) {
+		if (this->players.at(landedOn.owner).isMonopoly(landedOn.color) == true && !this->colorHasMortgage(landedOn.color)) {
 			rentOwed *= 2;
 		}
 	}

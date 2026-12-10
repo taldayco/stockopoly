@@ -15,7 +15,7 @@ RulesGame::RulesGame(const GameConfig &newConfig)
       pGroup(
           std::make_unique<Group>(pSpaces.get(), pDeck.get(),
                                   static_cast<int>(newConfig.players.size()))),
-      burstTicks(0) {
+      burstTicks(0), winnerSeat(-1) {
   recordPrices();
   for (int i = 0; i < OPENING_TICKS; i++) {
     Portfolio::tickMarket();
@@ -27,6 +27,8 @@ RulesGame::~RulesGame() {}
 
 ActionResult RulesGame::apply(int seat, const std::string &action,
                               const ActionArgs &args) {
+  // the game ends when one player finishes a turn bankrupt and the other one
+  // wins. this will need to change when adding support for more than 2 players
   if (isFinished()) {
     return {false, "GAME_OVER"};
   }
@@ -65,16 +67,9 @@ ActionResult RulesGame::apply(int seat, const std::string &action,
   if (seat != pGroup->getCurrentPlayer()) {
     return {false, "NOT_YOUR_TURN"};
   }
-  if (action == "sellProperty") {
-    if (!pGroup->sellProperty(args.spaceIndex)) {
-      return {false, "CANNOT_SELL"};
-    }
-    GameEvent sold;
-    sold.type = "sold";
-    sold.seat = seat;
-    sold.to = args.spaceIndex;
-    emit(sold);
-    return {true, ""};
+  if (action == "mortgageProperty" || action == "unmortgageProperty" ||
+      action == "buildHouse" || action == "sellHouse") {
+    return changeProperty(seat, action, args.spaceIndex);
   }
   if (action == "proposeTrade") {
     if (!pGroup->proposeTrade(args.targetSeat, args.spaceIndex,
@@ -134,19 +129,13 @@ ActionResult RulesGame::apply(int seat, const std::string &action,
     if (!pGroup->endTurn()) {
       return {false, pGroup->isBusy() ? "DECIDE_FIRST" : "ROLL_FIRST"};
     }
+    winnerSeat = pGroup->isGameOver();
     Portfolio::tickMarket();
     recordPrices();
-    if (isFinished()) {
-      GameEvent over;
-      over.type = "gameOver";
-      over.seat = pGroup->isGameOver();
-      emit(over);
-    } else {
-      GameEvent start;
-      start.type = "turnStart";
-      start.seat = pGroup->getCurrentPlayer();
-      emit(start);
-    }
+    GameEvent start;
+    start.type = "turnStart";
+    start.seat = pGroup->getCurrentPlayer();
+    emit(start);
     return {true, ""};
   }
   if (isTrade) {
@@ -174,6 +163,29 @@ ActionResult RulesGame::apply(int seat, const std::string &action,
     return {true, ""};
   }
   return {false, "UNKNOWN_ACTION"};
+}
+
+ActionResult RulesGame::changeProperty(int seat, const std::string &action,
+                                       int spot) {
+  bool done = false;
+  if (action == "mortgageProperty") {
+    done = pGroup->mortgageProperty(spot);
+  } else if (action == "unmortgageProperty") {
+    done = pGroup->unmortgageProperty(spot);
+  } else if (action == "buildHouse") {
+    done = pGroup->buildHouse(spot);
+  } else {
+    done = pGroup->sellHouse(spot);
+  }
+  if (!done) {
+    return {false, "NOT_ALLOWED"};
+  }
+  GameEvent changed;
+  changed.type = action;
+  changed.seat = seat;
+  changed.to = spot;
+  emit(changed);
+  return {true, ""};
 }
 
 ActionResult RulesGame::roll(int seat) {
@@ -259,18 +271,19 @@ void RulesGame::tickBurst() {
   }
 }
 
-bool RulesGame::isFinished() const { return pGroup->isGameOver() != -1; }
+bool RulesGame::isFinished() const { return winnerSeat != -1; }
 
 int RulesGame::getCurrentSeat() const { return pGroup->getCurrentPlayer(); }
 
 GameView RulesGame::getView() const {
   GameView view;
-  view.phase = isFinished() ? "GameOver" : "Playing";
+  view.phase = "Playing";
   view.currentSeat = pGroup->getCurrentPlayer();
   view.seed = config.seed;
   view.roundLimit = config.roundLimit;
   view.d1 = pGroup->lastRollOne;
   view.d2 = pGroup->lastRollTwo;
+  view.winnerSeat = winnerSeat;
 
   if (burstTicks > 0) {
     view.pending.kind = "MarketOpenBurst";
@@ -325,8 +338,11 @@ GameView RulesGame::getView() const {
   for (int spot = 0; spot < SQUARE_COUNT; spot++) {
     const propertyData &space = pGroup->getSpace(spot);
     SquareView square;
+    bool ownable = space.type == 5 || space.type == 6 || space.type == 7;
+    square.name = ownable ? space.name : "";
     square.ownerSeat = space.owner;
     square.price = space.cost;
+    square.buildCost = space.type == 5 ? space.buildCost : 0;
     square.houses = space.timesBuilt;
     square.mortgaged = space.isMortgaged;
     view.squares.push_back(square);

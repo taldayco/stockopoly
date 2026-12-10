@@ -25,8 +25,10 @@ struct PlayerView {
 };
 
 struct SquareView {
+  std::string name;
   int ownerSeat = -1;
   int price = 0;
+  int buildCost = 0;
   int houses = 0;
   bool mortgaged = false;
 };
@@ -59,6 +61,7 @@ struct GameView {
   int roundLimit = 0;
   int d1 = 0;
   int d2 = 0;
+  int winnerSeat = -1;
   PendingView pending;
   std::vector<PlayerView> players;
   std::vector<SquareView> squares;
