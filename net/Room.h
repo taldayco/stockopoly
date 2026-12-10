@@ -41,10 +41,10 @@ public:
   std::string getCode() const;
   bool isStarted() const;
   bool isFinished() const;
-  int getHostSeat() const;
-  const std::vector<Seat> &getSeats() const;
-  int getSeatOfPeer(int peer) const;
-  bool ownsSeat(int peer, int seat) const;
+  int getHostPlayer() const;
+  const std::vector<Seat> &getPlayers() const;
+  int findPlayerByPeer(int peer) const;
+  bool ownsPlayer(int peer, int seat) const;
   int countActive() const;
   int countConnected() const;
   Game *getGame() const;
@@ -62,15 +62,15 @@ public:
   Json lobbyMessage() const;
 
 private:
-  Json seatsJson() const;
+  Json playersJson() const;
   Json stateMessage(const std::vector<GameEvent> &extraEvents);
   void broadcast(const Json &message, std::vector<Outgoing> &out) const;
   void sendTo(int peer, const Json &message, std::vector<Outgoing> &out) const;
   void sendJoined(const Seat &seat, std::vector<Outgoing> &out) const;
   void announce(const std::string &eventType, int seat,
                 std::vector<Outgoing> &out);
-  int addSeat(const std::string &name, int colorIndex, int peer, bool isBot);
-  void removeSeat(int index, std::vector<Outgoing> &out);
+  int addPlayer(const std::string &name, int colorIndex, int peer, bool isBot);
+  void removePlayer(int index, std::vector<Outgoing> &out);
   bool pickHost(std::vector<Outgoing> &out);
   bool hostIsGone(long long nowMs) const;
 

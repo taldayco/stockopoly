@@ -24,7 +24,6 @@ void Group::takeTurn(int rollOne, int rollTwo) {
 
 void Group::normalTurn(int rollOne, int rollTwo) {
 	if (rollOne == rollTwo && extraTurns == 2 && this->players.at(this->currentPlayer).getsExtraTurn == true) {
-		//Third doubles in a row-go to jail without moving
 		this->players.at(this->currentPlayer).space = 10;
 		this->players.at(this->currentPlayer).inJail = 3;
 		return;
@@ -66,7 +65,6 @@ void Group::normalTurn(int rollOne, int rollTwo) {
 			//Own property-nothing happens
 		}
 		else if (landedOn.isMortgaged) {
-			//Mortgaged-no rent
 		}
 		else if (landedOn.type == 6) {
 			//Utility

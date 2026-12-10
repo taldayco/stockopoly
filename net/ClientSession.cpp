@@ -35,13 +35,13 @@ void ClientSession::startGame(unsigned seed, int roundLimit,
 }
 
 void ClientSession::sendAction(const std::string &name, const Json &args,
-                               int actingSeat) {
+                               int actingPlayer) {
   Json message;
   message["type"] = MSG_ACTION;
   message["name"] = name;
   message["args"] = args;
-  if (actingSeat >= 0) {
-    message["seat"] = actingSeat;
+  if (actingPlayer >= 0) {
+    message["seat"] = actingPlayer;
   }
   sendJson(message);
 }
@@ -124,7 +124,7 @@ ClientEvent ClientSession::translate(const Json &message) {
 
 bool ClientSession::isConnected() const { return connected; }
 
-int ClientSession::getSeat() const { return seat; }
+int ClientSession::getPlayer() const { return seat; }
 
 std::string ClientSession::getRoomCode() const { return roomCode; }
 

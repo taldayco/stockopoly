@@ -10,6 +10,8 @@ class Spaces;
 class Deck;
 class Group;
 
+// lets the server drive Aaron's Group through the Game interface without
+// Group knowing anything about the network
 class RulesGame : public Game {
 public:
   explicit RulesGame(const GameConfig &newConfig);
@@ -20,7 +22,7 @@ public:
   bool isBurstPending() const override;
   void tickBurst() override;
   bool isFinished() const override;
-  int getCurrentSeat() const override;
+  int getCurrentPlayer() const override;
   GameView getView() const override;
   std::vector<GameEvent> takeEvents() override;
 

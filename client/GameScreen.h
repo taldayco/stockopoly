@@ -17,6 +17,7 @@ public:
 
   void update();
   void draw();
+  bool isLeaving() const;
 
 private:
   enum Screen { BOARD, MENU, MARKET, PROPERTIES, TRADE };
@@ -40,7 +41,7 @@ private:
   void drawPanel(sf::FloatRect area, sf::Color fill);
   void drawBoardPanel(float y, float height);
   void send(const std::string &action, const Json &args = Json::object());
-  int actingSeat() const;
+  int actingPlayer() const;
   void drawText(const std::string &text, float x, float y, unsigned int size,
                 sf::Color color = sf::Color::Black);
   bool clickedArea(sf::FloatRect area);
@@ -59,6 +60,7 @@ private:
   std::string name;
 
   Button startButton;
+  Button leaveButton;
   Button rollButton;
   Button buyButton;
   Button declineButton;
@@ -98,6 +100,7 @@ private:
   GameView view;
   Json lobby;
   bool started;
+  bool leaving;
   bool mouseWasDown;
   int stockIndex;
   int propertyIndex;

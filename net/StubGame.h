@@ -12,7 +12,7 @@ public:
   bool isBurstPending() const override;
   void tickBurst() override;
   bool isFinished() const override;
-  int getCurrentSeat() const override;
+  int getCurrentPlayer() const override;
   GameView getView() const override;
   std::vector<GameEvent> takeEvents() override;
 

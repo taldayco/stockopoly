@@ -143,7 +143,7 @@ void StubGame::tickBurst() {
 
 bool StubGame::isFinished() const { return finished; }
 
-int StubGame::getCurrentSeat() const { return currentSeat; }
+int StubGame::getCurrentPlayer() const { return currentSeat; }
 
 GameView StubGame::getView() const {
   GameView view;

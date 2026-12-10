@@ -18,13 +18,13 @@ bool Room::isFinished() const {
   return pGame != nullptr && pGame->isFinished();
 }
 
-int Room::getHostSeat() const { return hostSeat; }
+int Room::getHostPlayer() const { return hostSeat; }
 
-const std::vector<Seat> &Room::getSeats() const { return seats; }
+const std::vector<Seat> &Room::getPlayers() const { return seats; }
 
 Game *Room::getGame() const { return pGame.get(); }
 
-int Room::getSeatOfPeer(int peer) const {
+int Room::findPlayerByPeer(int peer) const {
   if (peer < 0) {
     return -1;
   }
@@ -36,7 +36,7 @@ int Room::getSeatOfPeer(int peer) const {
   return -1;
 }
 
-bool Room::ownsSeat(int peer, int seat) const {
+bool Room::ownsPlayer(int peer, int seat) const {
   if (peer < 0 || seat < 0 || seat >= static_cast<int>(seats.size())) {
     return false;
   }
@@ -63,8 +63,8 @@ int Room::countConnected() const {
   return count;
 }
 
-int Room::addSeat(const std::string &name, int colorIndex, int peer,
-                  bool isBot) {
+int Room::addPlayer(const std::string &name, int colorIndex, int peer,
+                    bool isBot) {
   Seat seat;
   seat.index = static_cast<int>(seats.size());
   seat.name = name;
@@ -85,7 +85,7 @@ bool Room::join(const std::string &name, int colorIndex, int peer,
   if (static_cast<int>(seats.size()) >= MAX_SEATS) {
     return false;
   }
-  int index = addSeat(name, colorIndex, peer, false);
+  int index = addPlayer(name, colorIndex, peer, false);
   sendJoined(seats[index], out);
   broadcast(lobbyMessage(), out);
   return true;
@@ -124,7 +124,7 @@ void Room::leave(int peer, std::vector<Outgoing> &out) {
       seats[i].peer = -1;
       announce("playerLeft", i, out);
     } else {
-      removeSeat(i, out);
+      removePlayer(i, out);
     }
   }
   if (!any) {
@@ -167,7 +167,7 @@ void Room::start(int peer, const Json &message, long long nowMs,
            out);
     return;
   }
-  int seat = getSeatOfPeer(peer);
+  int seat = findPlayerByPeer(peer);
   if (seat < 0) {
     sendTo(peer, makeError(ERR_NOT_IN_ROOM, "join the room first"), out);
     return;
@@ -195,12 +195,12 @@ void Room::start(int peer, const Json &message, long long nowMs,
     if (static_cast<int>(seats.size()) >= MAX_SEATS) {
       break;
     }
-    addSeat(getString(local, "name", "Player"), getInt(local, "colorIndex"),
-            peer, false);
+    addPlayer(getString(local, "name", "Player"), getInt(local, "colorIndex"),
+              peer, false);
   }
   for (int i = 0; i < bots && static_cast<int>(seats.size()) < MAX_SEATS; i++) {
-    addSeat("Bot " + std::to_string(i + 1), static_cast<int>(seats.size()), -1,
-            true);
+    addPlayer("Bot " + std::to_string(i + 1), static_cast<int>(seats.size()),
+              -1, true);
   }
 
   GameConfig config;
@@ -233,12 +233,12 @@ void Room::action(int peer, const Json &message, long long nowMs,
   int seat;
   if (message.contains("seat")) {
     seat = getInt(message, "seat", -1);
-    if (!ownsSeat(peer, seat)) {
+    if (!ownsPlayer(peer, seat)) {
       sendTo(peer, makeError(ERR_NOT_YOUR_SEAT, "that seat is not yours"), out);
       return;
     }
   } else {
-    seat = getSeatOfPeer(peer);
+    seat = findPlayerByPeer(peer);
     if (seat < 0) {
       sendTo(peer, makeError(ERR_NOT_IN_ROOM, "join the room first"), out);
       return;
@@ -291,7 +291,7 @@ void Room::tick(long long nowMs, std::vector<Outgoing> &out) {
       seat.left = true;
       announce("playerLeft", i, out);
     } else {
-      removeSeat(i, out);
+      removePlayer(i, out);
       lobbyChanged = true;
     }
   }
@@ -343,7 +343,7 @@ bool Room::pickHost(std::vector<Outgoing> &out) {
   return true;
 }
 
-void Room::removeSeat(int index, std::vector<Outgoing> &out) {
+void Room::removePlayer(int index, std::vector<Outgoing> &out) {
   // seat numbers have to match the game's player order, so everyone behind
   // the removed seat moves up and is told their new number
   seats.erase(seats.begin() + index);
@@ -360,7 +360,7 @@ void Room::removeSeat(int index, std::vector<Outgoing> &out) {
   }
 }
 
-Json Room::seatsJson() const {
+Json Room::playersJson() const {
   Json list = Json::array();
   for (const Seat &seat : seats) {
     Json entry;
@@ -380,7 +380,7 @@ Json Room::lobbyMessage() const {
   message["type"] = MSG_LOBBY;
   message["code"] = code;
   message["hostSeat"] = hostSeat;
-  message["players"] = seatsJson();
+  message["players"] = playersJson();
   return message;
 }
 
@@ -393,7 +393,7 @@ Json Room::stateMessage(const std::vector<GameEvent> &extraEvents) {
   message["type"] = MSG_STATE;
   message["code"] = code;
   message["hostSeat"] = hostSeat;
-  message["seats"] = seatsJson();
+  message["seats"] = playersJson();
   message["view"] = viewToJson(pGame->getView());
   message["events"] = eventsToJson(events);
   return message;

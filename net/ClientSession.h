@@ -39,12 +39,12 @@ public:
                  int fillWithBots = 0,
                  const Json &localPlayers = Json::array());
   void sendAction(const std::string &name, const Json &args = Json::object(),
-                  int actingSeat = -1);
+                  int actingPlayer = -1);
   void leave();
   void poll(std::vector<ClientEvent> &events);
 
   bool isConnected() const;
-  int getSeat() const;
+  int getPlayer() const;
   std::string getRoomCode() const;
   std::string getToken() const;
 

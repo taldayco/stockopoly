@@ -7,6 +7,8 @@ const int SQUARE_COUNT = 40;
 const int MARKET_OPEN_SPOT = 20;
 const int JAIL_SPOT = 10;
 const int HISTORY_CAP = 100;
+// the market runs this long before the first turn so the charts open with
+// history
 const int OPENING_TICKS = 25;
 
 RulesGame::RulesGame(const GameConfig &newConfig)
@@ -129,6 +131,8 @@ ActionResult RulesGame::apply(int seat, const std::string &action,
     if (!pGroup->endTurn()) {
       return {false, pGroup->isBusy() ? "DECIDE_FIRST" : "ROLL_FIRST"};
     }
+    // only checked here so a player in debt gets the rest of the turn to raise
+    // cash
     winnerSeat = pGroup->isGameOver();
     Portfolio::tickMarket();
     recordPrices();
@@ -273,7 +277,7 @@ void RulesGame::tickBurst() {
 
 bool RulesGame::isFinished() const { return winnerSeat != -1; }
 
-int RulesGame::getCurrentSeat() const { return pGroup->getCurrentPlayer(); }
+int RulesGame::getCurrentPlayer() const { return pGroup->getCurrentPlayer(); }
 
 GameView RulesGame::getView() const {
   GameView view;
@@ -338,6 +342,8 @@ GameView RulesGame::getView() const {
   for (int spot = 0; spot < SQUARE_COUNT; spot++) {
     const propertyData &space = pGroup->getSpace(spot);
     SquareView square;
+    // Spaces reuses one struct while filling the board, so squares that are not
+    // properties still hold the name and build cost of the one before them
     bool ownable = space.type == 5 || space.type == 6 || space.type == 7;
     square.name = ownable ? space.name : "";
     square.ownerSeat = space.owner;

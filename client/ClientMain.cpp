@@ -24,8 +24,11 @@ static long long nowMs() {
       .count();
 }
 
+// keeps the 4:3 shape with bars at the sides or top and bottom so a resized
+// window doesnt stretch the board
 static void fitView(sf::RenderWindow &window) {
   sf::Vector2f size(window.getSize());
+  // a minimized window has no size and would divide by zero
   if (size.x == 0.f || size.y == 0.f) {
     return;
   }
@@ -51,8 +54,6 @@ int main() {
   window.setFramerateLimit(60);
   MenuScreen menu(window, font);
 
-  // creating a room means this program hosts: the server runs right here and
-  // is stepped once per frame next to the host's client
   std::unique_ptr<Server> pServer;
   std::unique_ptr<OfflineHost> pOffline;
   std::unique_ptr<ClientSession> pSession;
@@ -79,6 +80,12 @@ int main() {
     if (pGame != nullptr) {
       pGame->update();
       pGame->draw();
+      if (pGame->isLeaving()) {
+        pGame.reset();
+        pSession.reset();
+        pServer.reset();
+        pOffline.reset();
+      }
     } else {
       MenuScreen::Choice choice = menu.draw();
       std::string host = menu.getHost();

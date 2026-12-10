@@ -42,7 +42,7 @@ public:
   virtual bool isBurstPending() const = 0;
   virtual void tickBurst() = 0;
   virtual bool isFinished() const = 0;
-  virtual int getCurrentSeat() const = 0;
+  virtual int getCurrentPlayer() const = 0;
   virtual GameView getView() const = 0;
   virtual std::vector<GameEvent> takeEvents() = 0;
 };

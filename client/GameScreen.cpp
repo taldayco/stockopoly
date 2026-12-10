@@ -22,6 +22,7 @@ GameScreen::GameScreen(sf::RenderWindow &newWindow, const sf::Font &newFont,
                        const std::string &newName, bool newDebug)
     : window(newWindow), font(newFont), session(newSession), code(newCode),
       name(newName), startButton(newFont, "Start", 48, {600.f, 600.f}),
+      leaveButton(newFont, "Back", 44, {600.f, 720.f}),
       rollButton(newFont, "Roll", 32, {350.f, BUTTON_Y}),
       buyButton(newFont, "Buy Property", 32, {430.f, BUTTON_Y}),
       declineButton(newFont, "Don't Buy", 32, {650.f, BUTTON_Y}),
@@ -51,13 +52,15 @@ GameScreen::GameScreen(sf::RenderWindow &newWindow, const sf::Font &newFont,
       buildButton(newFont, "Build House", 30, {560.f, 800.f}),
       sellHouseButton(newFont, "Sell House", 30, {820.f, 800.f}),
       chart(newWindow, newFont), debug(newDebug), debugStarted(false),
-      hasBoardTexture(false), started(false), mouseWasDown(false),
-      stockIndex(0), propertyIndex(-1), screen(BOARD), tradePartner(-1),
-      tradeWant(-1), tradeCash(0), status("Connecting...") {
+      hasBoardTexture(false), started(false), leaving(false),
+      mouseWasDown(false), stockIndex(0), propertyIndex(-1), screen(BOARD),
+      tradePartner(-1), tradeWant(-1), tradeCash(0), status("Connecting...") {
   hasBoardTexture = boardTexture.loadFromFile("StockopolyBG.png");
   locations();
 }
 
+// square centers Aaron measured against the board image, in the fixed 1200 by
+// 900 view
 void GameScreen::locations() {
   const float left[11] = {830.f, 745.f, 681.f, 617.f, 553.f, 489.f,
                           425.f, 361.f, 297.f, 233.f, 110.f};
@@ -90,9 +93,11 @@ void GameScreen::handleEvent(const ClientEvent &event) {
     session.join(code, name, 0);
     status = "Joining room " + code;
   } else if (event.kind == ClientEvent::ROOM_JOINED) {
-    status = "Joined as player " + std::to_string(session.getSeat() + 1);
+    status = "Joined as player " + std::to_string(session.getPlayer() + 1);
   } else if (event.kind == ClientEvent::LOBBY) {
     lobby = event.data;
+    // debug adds a second local player and starts at once so the board opens
+    // with no lobby
     if (debug && !debugStarted) {
       debugStarted = true;
       Json second;
@@ -119,6 +124,7 @@ void GameScreen::draw() {
     drawInfo();
     bool interrupted =
         view.pending.kind == "Auction" || view.pending.kind == "Trade";
+    // an auction or a trade offer needs an answer, so it closes any open menu
     if (interrupted || view.winnerSeat != -1) {
       screen = BOARD;
     }
@@ -149,8 +155,14 @@ void GameScreen::draw() {
   mouseWasDown = sf::Mouse::isButtonPressed(sf::Mouse::Button::Left);
 }
 
+bool GameScreen::isLeaving() const { return leaving; }
+
 void GameScreen::drawLobby() {
   drawText("Room " + code, 480.f, 200.f, 64);
+  if (clicked(leaveButton)) {
+    session.leave();
+    leaving = true;
+  }
   if (!lobby.is_object() || !lobby.contains("players")) {
     return;
   }
@@ -164,7 +176,7 @@ void GameScreen::drawLobby() {
     drawText(line, 460.f, y, 36);
     y += 50.f;
   }
-  if (session.getSeat() == getInt(lobby, "hostSeat", -1) &&
+  if (session.getPlayer() == getInt(lobby, "hostSeat", -1) &&
       clicked(startButton)) {
     session.startGame(0, 0, 10);
   }
@@ -242,6 +254,7 @@ void GameScreen::drawPlayerPanel(const PlayerView &player) {
   float x = player.seat % 2 == 0 ? 12.f : 1022.f;
   float y = player.seat < 2 ? 0.f : 440.f;
   float bottom = view.players.size() > 2 ? y + 420.f : 870.f;
+  // the board image only has headings for players 1 and 2
   if (player.seat >= 2 || !hasBoardTexture) {
     sf::Text heading(font, "PLAYER " + std::to_string(player.seat + 1), 26);
     heading.setFillColor(HEADING_COLOR);
@@ -256,7 +269,7 @@ void GameScreen::drawPlayerPanel(const PlayerView &player) {
   token.setPosition({x, y + 58.f});
   window.draw(token);
   std::string label = player.name.substr(0, 12);
-  if (player.seat == session.getSeat() && !debug) {
+  if (player.seat == session.getPlayer() && !debug) {
     label += " (you)";
   }
   drawText(label, x + 24.f, y + 54.f, 20);
@@ -312,7 +325,7 @@ void GameScreen::drawMenu() {
 void GameScreen::drawOverlay(const std::string &title) {
   drawPanel(sf::FloatRect({196.f, 76.f}, {808.f, 798.f}), PANEL_COLOR);
   drawText(title, OVERLAY_X, 86.f, 36);
-  int seat = actingSeat();
+  int seat = actingPlayer();
   if (seat >= 0 && seat < static_cast<int>(view.players.size())) {
     drawText(view.players[seat].name + "   Cash $" +
                  std::to_string(view.players[seat].cash),
@@ -405,7 +418,7 @@ void GameScreen::drawMarket() {
 
 void GameScreen::drawProperties() {
   drawOverlay("My Properties");
-  int seat = actingSeat();
+  int seat = actingPlayer();
   int row = 0;
   for (int spot = 0; spot < static_cast<int>(view.squares.size()); spot++) {
     const SquareView &square = view.squares[spot];
@@ -415,6 +428,7 @@ void GameScreen::drawProperties() {
     sf::FloatRect area({row < PROPERTY_ROWS ? OVERLAY_X : 606.f,
                         146.f + (row % PROPERTY_ROWS) * 40.f},
                        {380.f, 36.f});
+    // -1 means nothing is selected yet, so the first owned property is picked
     if (clickedArea(area) || propertyIndex == -1) {
       propertyIndex = spot;
     }
@@ -528,7 +542,7 @@ void GameScreen::drawGameButtons() {
   if (clicked(endButton)) {
     send("endTurn");
   }
-  int seat = actingSeat();
+  int seat = actingPlayer();
   if (seat < static_cast<int>(view.players.size()) &&
       view.players[seat].inJail && clicked(jailButton)) {
     send("payJailFine");
@@ -543,7 +557,7 @@ void GameScreen::drawAuction() {
                          : "no bids yet";
   drawText("Auction for " + spotName(view.pending.spaceIndex) + ": " + high,
            TEXT_X, 572.f, 26);
-  if (view.pending.seat != actingSeat()) {
+  if (view.pending.seat != actingPlayer()) {
     drawText(playerName(view.pending.seat) + " is bidding", TEXT_X, 612.f, 26);
     return;
   }
@@ -563,7 +577,7 @@ void GameScreen::drawTradeMenu() {
     drawText("You can propose a trade on your turn", OVERLAY_X, 160.f, 24);
     return;
   }
-  int seat = actingSeat();
+  int seat = actingPlayer();
   if (tradePartner < 0 || tradePartner == seat) {
     tradePartner = nextTradePartner(seat);
     tradeWant = nextOwned(tradePartner, -1);
@@ -617,14 +631,14 @@ void GameScreen::drawTradeOffer() {
   drawText("Gives: " + spotName(view.pending.spaceIndex) + "   Wants: " +
                spotName(view.pending.otherSpaceIndex) + "   " + cash,
            TEXT_X, 612.f, 22);
-  if (view.pending.seat == actingSeat()) {
+  if (view.pending.seat == actingPlayer()) {
     if (clicked(acceptButton)) {
       send("acceptTrade");
     }
     if (clicked(rejectButton)) {
       send("rejectTrade");
     }
-  } else if (from == actingSeat() && clicked(cancelButton)) {
+  } else if (from == actingPlayer() && clicked(cancelButton)) {
     send("rejectTrade");
   }
 }
@@ -643,12 +657,13 @@ void GameScreen::drawBoardPanel(float y, float height) {
 }
 
 void GameScreen::send(const std::string &action, const Json &args) {
-  session.sendAction(action, args, debug ? actingSeat() : -1);
+  session.sendAction(action, args, debug ? actingPlayer() : -1);
 }
 
-int GameScreen::actingSeat() const {
+// debug allows one player to control both players actions
+int GameScreen::actingPlayer() const {
   if (!debug) {
-    return session.getSeat();
+    return session.getPlayer();
   }
   if (view.pending.kind == "Auction" || view.pending.kind == "Trade") {
     return view.pending.seat;
@@ -679,7 +694,7 @@ bool GameScreen::clickedArea(sf::FloatRect area) {
 }
 
 int GameScreen::sharesOwned(const std::string &symbol) const {
-  int seat = actingSeat();
+  int seat = actingPlayer();
   if (seat < 0 || seat >= static_cast<int>(view.players.size())) {
     return 0;
   }
@@ -691,8 +706,9 @@ int GameScreen::sharesOwned(const std::string &symbol) const {
   return 0;
 }
 
+// while a trade is pending the proposer can only wait for the answer
 bool GameScreen::isMyTurn() const {
-  return actingSeat() >= 0 && actingSeat() == view.currentSeat &&
+  return actingPlayer() >= 0 && actingPlayer() == view.currentSeat &&
          view.pending.kind != "Trade";
 }
 

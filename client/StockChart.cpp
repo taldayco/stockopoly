@@ -43,6 +43,7 @@ void StockChart::drawTrend(const std::vector<int> &history,
   int low = 0;
   int high = 0;
   findRange(history, low, high);
+  // a flat history has no range to scale by and would divide by zero
   if (high == low) {
     high++;
     low--;
@@ -55,6 +56,7 @@ void StockChart::drawTrend(const std::vector<int> &history,
 
   sf::VertexArray shade(sf::PrimitiveType::TriangleStrip, count * 2);
   sf::VertexArray line(sf::PrimitiveType::LineStrip, count);
+  // sfml lines are one pixel wide, so a second copy one pixel down thickens it
   sf::VertexArray thick(sf::PrimitiveType::LineStrip, count);
   for (int i = 0; i < count; i++) {
     sf::Vector2f point = pointAt(history, i, area, low, high);

@@ -5,6 +5,7 @@
 const sf::Color UP_COLOR(0, 140, 0);
 const sf::Color DOWN_COLOR(200, 30, 30);
 
+// draws a price history as a line graph out of sfml vertex arrays
 class StockChart {
 public:
   StockChart(sf::RenderWindow &newWindow, const sf::Font &newFont);

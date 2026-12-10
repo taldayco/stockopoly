@@ -40,6 +40,9 @@ struct StockView {
   std::vector<int> history;
 };
 
+// the fields mean different things per kind. in an auction seat is the player
+// bidding next and creditorSeat the high bidder. in a trade seat is the player
+// who has to answer and creditorSeat the one who made the offer
 struct PendingView {
   std::string kind = "None";
   int seat = -1;

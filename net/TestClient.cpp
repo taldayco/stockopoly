@@ -100,12 +100,12 @@ bool TestClient::testSessionJoinsAndReceivesState() {
   SessionHarness h;
   std::unique_ptr<ClientSession> pHost = h.open("Thomas");
   std::unique_ptr<ClientSession> pGuest = h.open("Aaron");
-  bool passed = pHost->isConnected() && pHost->getSeat() == -1;
+  bool passed = pHost->isConnected() && pHost->getPlayer() == -1;
 
   pHost->join(h.code(), "Thomas", 0);
   std::vector<ClientEvent> events = h.pump(*pHost);
   passed = passed && countKind(events, ClientEvent::ROOM_JOINED) == 1 &&
-           pHost->getSeat() == 0 && pHost->getRoomCode() == h.code() &&
+           pHost->getPlayer() == 0 && pHost->getRoomCode() == h.code() &&
            pHost->getToken().size() == 32;
 
   pGuest->join(h.code(), "Aaron", 1);
@@ -156,7 +156,7 @@ bool TestClient::testSessionRejectedAndError() {
 
   pGuest->leave();
   h.pump(*pGuest);
-  passed = passed && pGuest->getSeat() == -1 && pGuest->getToken().empty();
+  passed = passed && pGuest->getPlayer() == -1 && pGuest->getToken().empty();
   return report("testSessionRejectedAndError", passed);
 }
 
@@ -240,7 +240,7 @@ bool TestClient::testReplayDrivesSession() {
       events[1].kind == ClientEvent::WELCOME &&
       events[2].kind == ClientEvent::ROOM_JOINED && pState != nullptr &&
       pState->view.phase == "Playing" && events[4].kind == ClientEvent::ERROR &&
-      events[5].kind == ClientEvent::DISCONNECTED && session.getSeat() == 2 &&
+      events[5].kind == ClientEvent::DISCONNECTED && session.getPlayer() == 2 &&
       session.getToken() == "abc" && !session.isConnected() &&
       pRecorder->getSent().size() == 1;
   return report("testReplayDrivesSession", passed);
@@ -265,7 +265,7 @@ bool TestClient::testOfflineHostHotSeat() {
   events.clear();
   session.poll(events);
   const ClientEvent *pState = lastKind(events, ClientEvent::STATE);
-  bool passed = session.getSeat() == 0 && pState != nullptr &&
+  bool passed = session.getPlayer() == 0 && pState != nullptr &&
                 pState->view.players.size() == 2;
 
   session.sendAction("endTurn", Json::object(), 0);
