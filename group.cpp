@@ -1,4 +1,5 @@
 #include "group.h"
+#include "group.h"
 
 const int BID_STEP = 10;
 
@@ -206,6 +207,15 @@ void Group::auctionProperty(propertyData& property) {
 	}
 	this->auctionTurn = this->currentPlayer;
 	this->nextBidder();
+}
+
+bool Group::buildHouse(int spotID) {
+	int owner = this->spaces->getPropertyData(spotID).owner;
+	propertyData& property = this->spaces->getPropertyData(spotID);
+	if (owner == -1 || this->players.at(owner).money < property.buildCost || this->players.at(owner).isMonopoly(property.color)) {
+		return false;
+	}
+	return false;
 }
 
 bool Group::auctionBid(int player) {

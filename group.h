@@ -20,6 +20,8 @@ public:
 		this->extraTurns = 0;
 		this->pendingPlayer = -1;
 	}
+
+
 	void takeTurn(int rollOne, int rollTwo); //Automatically takes turn for current player, and moves to next. Dice input required
 	void normalTurn(int rollOne, int rollTwo); //Turn logic for a normal turn. Reduces spaghetti in the takeTurn logic. Called by takeTurn
 
@@ -36,6 +38,8 @@ public:
 	void payRent(const propertyData& landedOn);//Pays rent to owner of property automatically.
 	void railRent(const propertyData& landedOn); //Pays rent to owner of railroad automatically.
 	void utilityRent(const propertyData& landedOn, int rollOne, int rollTwo); //Pays rent to owner of utility automatically. Rent is based on dice roll and number of utilities owned.
+
+
 
 	bool rollDice(int rollOne, int rollTwo);
 	bool confirmBuy();
